@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<title>Kalorienzähler</title>
+<meta name="description" content="Barcode scannen, Menge eingeben, Kalorien des Tages sehen.">
+<meta name="theme-color" content="#eff3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalorien">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eff3f0; --fl:#ffffff; --fl2:#e6ece8; --tx:#15211b; --tx2:#55655d; --li:#d8e0db;
+  --ak:#17694c; --akTx:#ffffff; --akHell:#d7e9e0; --rand:#7c8c84;
+  --r:18px; --kb:0px; --vh:100vh;
+  --seite:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1512; --fl:#19221e; --fl2:#25312b; --tx:#e8f0ec; --tx2:#a0b2a9; --li:#2b3832;
+  --ak:#74d3a7; --akTx:#08211a; --akHell:#21402f; --rand:#71847a;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) var(--seite) calc(112px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+h1,h2,p{margin:0}
+:focus-visible{outline:3px solid var(--ak);outline-offset:2px}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mitte{max-width:600px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums}
+
+/* Kopf */
+.kopf{display:grid;grid-template-columns:48px 1fr 48px 48px;align-items:center;padding-top:8px}
+.ico{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+.ico:active{background:var(--fl2)}
+.ico:disabled{opacity:.28;cursor:default}
+.tagN{text-align:center;min-width:0}
+.tagN h1{font-size:20px;font-weight:650;line-height:1.2}
+.tagN p{font-size:14px;color:var(--tx2)}
+.zuHeute{display:block;margin:4px auto 0;min-height:44px;padding:0 18px;border-radius:22px;color:var(--ak);font-weight:600}
+
+/* Summe */
+.summe{text-align:center;padding:18px 0 20px}
+.gross{font-size:clamp(64px,21vw,92px);font-weight:700;line-height:1;letter-spacing:-.035em}
+.einh{font-size:17px;color:var(--tx2);margin-top:4px}
+/* Fortschritt als Strichcode: gefüllte Striche = schon gegessen */
+.strich{position:relative;height:44px;margin:18px auto 10px;max-width:420px;
+  --m:repeating-linear-gradient(90deg,#000 0 3px,#0000 3px 6px,#000 6px 7px,#0000 7px 10px,#000 10px 15px,#0000 15px 17px,#000 17px 19px,#0000 19px 23px,#000 23px 24px,#0000 24px 26px,#000 26px 30px,#0000 30px 33px);
+  -webkit-mask:var(--m);mask:var(--m);background:var(--li)}
+.strich i{position:absolute;inset:0 auto 0 0;width:0;background:var(--ak);transition:width .45s ease}
+.zielT{font-size:17px}
+.zielT b{font-weight:650}
+
+/* Karten */
+.karte{background:var(--fl);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.zeile{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;width:100%;min-height:62px;padding:10px 16px;text-align:left}
+.zeile+.zeile{border-top:1px solid var(--li)}
+.zeile:active{background:var(--fl2)}
+.zeile:focus-visible{outline-offset:-3px;border-radius:var(--r)}
+.zN{font-weight:550;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;line-height:1.28}
+.zM{font-size:15px;color:var(--tx2);grid-column:1}
+.zK{grid-column:2;grid-row:1/3;font-weight:650;white-space:nowrap}
+.zK small{font-size:14px;font-weight:400;color:var(--tx2)}
+.leer{padding:30px 24px;text-align:center;color:var(--tx2)}
+.leer b{display:block;color:var(--tx);font-weight:600;margin-bottom:4px}
+
+.tipp{padding:14px 16px 4px}
+.tipp h2{font-size:17px;font-weight:650;margin-bottom:4px}
+.tipp p{font-size:16px;color:var(--tx2)}
+.tipp .text{margin-left:-10px}
+
+/* 7 Tage */
+.woche{padding:14px 10px 8px}
+.woche h2{font-size:15px;font-weight:600;color:var(--tx2);padding:0 6px 8px}
+.saeulen{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.sl{display:grid;grid-template-rows:18px 72px 26px;justify-items:center;align-items:end;border-radius:10px;min-width:0}
+.sl .w{font-size:12px;color:var(--tx2);align-self:center}
+.sl .b{width:60%;max-width:30px;height:100%;position:relative;border-bottom:1px solid var(--li)}
+.sl .b i{position:absolute;inset:auto 0 0 0;background:var(--rand);opacity:.55;border-radius:4px 4px 0 0}
+.sl .t{font-size:13px;color:var(--tx2);align-self:center}
+.sl[aria-pressed=true] .b i{background:var(--ak);opacity:1}
+.sl[aria-pressed=true] .t,.sl[aria-pressed=true] .w{color:var(--tx);font-weight:650}
+
+/* Leiste unten */
+.unten{position:fixed;inset:auto 0 0 0;padding:12px var(--seite) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 78%,transparent);z-index:2}
+.unten .mitte{display:grid;grid-template-columns:1fr auto;gap:10px}
+.haupt{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 18px;border-radius:20px;background:var(--ak);color:var(--akTx);font-weight:650;font-size:18px;width:100%}
+.haupt:active{filter:brightness(.92)}
+.neben{min-height:60px;padding:8px 16px;border-radius:20px;background:var(--fl);border:1px solid var(--li);font-weight:600}
+.neben:active{background:var(--fl2)}
+
+/* Meldung */
+.meld{position:fixed;left:var(--seite);right:var(--seite);bottom:calc(98px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:3;
+  display:flex;align-items:center;gap:8px;background:var(--tx);color:var(--bg);border-radius:16px;padding:4px 6px 4px 16px;min-height:52px;animation:hoch .22s ease}
+.meld span{flex:1;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.meld button{min-height:44px;padding:0 12px;font-weight:700;border-radius:12px;text-decoration:underline;text-underline-offset:3px}
+.meld button:focus-visible{outline-color:currentColor}
+
+/* Blätter */
+dialog{border:0;padding:0;color:var(--tx);max-width:none;max-height:none}
+dialog::backdrop{background:rgba(5,12,9,.5)}
+.blatt{position:fixed;inset:auto 0 var(--kb) 0;width:100%;max-width:600px;margin:0 auto;background:var(--bg);border-radius:26px 26px 0 0;max-height:calc(var(--vh) - 16px);overflow:auto;overscroll-behavior:contain;animation:hoch .24s ease}
+.blatt form,.blatt .inn{padding:0 var(--seite) calc(16px + env(safe-area-inset-bottom))}
+.bk{position:sticky;top:0;z-index:1;background:var(--bg);display:grid;grid-template-columns:1fr 48px;align-items:start;gap:8px;padding:12px 8px 8px var(--seite)}
+.bk h2{font-size:21px;font-weight:650;line-height:1.22;padding-top:10px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.unter{color:var(--tx2);font-size:16px;margin-bottom:12px;overflow-wrap:anywhere}
+.hinw{background:var(--akHell);border-radius:14px;padding:12px 14px;font-size:16px;margin-bottom:14px}
+.hinw button{display:block;min-height:44px;font-weight:650;color:var(--ak);margin-bottom:-8px}
+label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
+.feld{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--rand);background:var(--fl);padding:8px 14px;font-size:18px;appearance:none;-webkit-appearance:none}
+.feld:focus{outline:3px solid var(--ak);outline-offset:-1px}
+.feld[aria-invalid=true]{border:2px solid var(--tx)}
+.grp{margin-bottom:14px}
+.zwei{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.wahl{display:flex;background:var(--fl2);border-radius:14px;padding:4px}
+.wahl label{margin:0;position:relative;color:var(--tx)}
+.wahl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.wahl span{display:grid;place-items:center;min-width:50px;height:44px;border-radius:11px;font-size:17px}
+.wahl input:checked+span{background:var(--fl);font-weight:650;box-shadow:0 0 0 1px var(--rand)}
+.wahl input:focus-visible+span{outline:3px solid var(--ak)}
+.mitE{position:relative}
+.mitE .feld{font-size:28px;font-weight:650;min-height:62px;padding-right:60px}
+.mitE b{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:400;font-size:19px;color:var(--tx2);pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--fl);border:1px solid var(--li);font-size:16px;flex:1 0 auto}
+.chips button[aria-pressed=true]{background:var(--akHell);border-color:var(--ak);font-weight:650}
+.erg{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:2px 0 12px}
+.erg output{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+.erg span{color:var(--tx2)}
+.fehl{font-weight:600;font-size:16px;margin:0 0 12px;padding-left:12px;border-left:4px solid var(--tx)}
+.text{min-height:44px;padding:0 10px;color:var(--ak);font-weight:600;font-size:16px;border-radius:12px}
+.reihe{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:8px}
+.mitE+.fehl{margin-top:10px}
+.abs{background:var(--fl);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.abs h3{margin:0 0 6px;font-size:17px;font-weight:650}
+.abs p{color:var(--tx2);font-size:15px;margin-bottom:10px}
+.abs p:last-child{margin-bottom:0}
+.abs a{color:var(--ak);display:inline-block;padding:12px 0;font-weight:600}
+.knoe{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.knoe button{min-height:50px;padding:6px 10px;border-radius:14px;background:var(--fl2);font-weight:600}
+.knoe .ak{background:var(--ak);color:var(--akTx)}
+
+/* Scannen */
+#scan{position:fixed;inset:0;width:100%;height:100%;background:#070b09;color:#fff;overflow:hidden}
+#scan :focus-visible{outline-color:#fff}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan video.aus{visibility:hidden}
+.sK{position:absolute;z-index:2;inset:env(safe-area-inset-top) 0 auto 0;display:flex;justify-content:space-between;padding:10px 12px}
+.sK button{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.sK button[aria-pressed=true]{background:#fff;color:#111}
+.rahmen{position:absolute;left:50%;top:42%;width:min(82vw,440px);height:min(46vw,230px);transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.92)}
+.rahmen::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#8ff0c2;animation:lauf 2.2s ease-in-out infinite alternate}
+.sU{position:absolute;z-index:1;inset:auto 0 var(--kb) 0;padding:16px max(20px,var(--seite)) calc(20px + env(safe-area-inset-bottom));text-align:center;max-width:520px;margin:0 auto;max-height:calc(var(--vh) - 80px);overflow:auto}
+.sU p{font-size:17px;margin-bottom:12px;text-wrap:balance}
+.sU .tt{font-size:21px;font-weight:650;margin-bottom:8px}
+.sU .kl{font-size:16px;color:#d3ded8;text-align:left;text-wrap:pretty}
+.hell{display:block;width:100%;min-height:54px;border-radius:17px;background:#fff;color:#0d1a14;font-weight:650;margin-top:10px;padding:6px 12px}
+.glas{display:block;width:100%;min-height:54px;border-radius:17px;background:rgba(255,255,255,.17);font-weight:600;margin-top:10px;padding:6px 12px}
+#scan label{color:#fff}
+#scan .feld{background:#fff;color:#111;border:0;text-align:center;font-size:22px;letter-spacing:.04em}
+#scan .fehl{border-color:#fff;text-align:left;margin-top:12px}
+.haken{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:#8ff0c2;color:#08211a;display:grid;place-items:center;animation:hoch .2s ease}
+.mittig{top:50%;bottom:auto;transform:translateY(-50%)}
+.weg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@keyframes hoch{from{transform:translateY(24px);opacity:0}}
+@keyframes lauf{from{transform:translateY(-34px)}to{transform:translateY(34px)}}
+@media (min-width:700px) and (min-height:700px){
+  .blatt{border-radius:26px;bottom:max(var(--kb),calc((100vh - 760px)/3))}
+  .mitte{max-width:640px}
+}
+@media (max-width:350px){.unten .haupt{font-size:16px;padding:8px 10px}.neben{padding:8px 12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="mitte">
+  <header>
+    <div class="kopf">
+      <button class="ico" id="vor" aria-label="Tag zurück"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="tagN" aria-live="polite"><h1 id="tagT">Heute</h1><p id="tagD"></p></div>
+      <button class="ico" id="nach" aria-label="Tag vor"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="ico" id="menuB" aria-label="Menü"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <button class="zuHeute" id="zuHeute" hidden>Zurück zu heute</button>
+  </header>
+
+  <section class="summe" aria-label="Summe des Tages">
+    <div class="gross num" id="sum">0</div>
+    <div class="einh">kcal</div>
+    <div id="zielBox" hidden>
+      <div class="strich" id="balken" role="progressbar" aria-label="Anteil am Tagesziel" aria-valuemin="0" aria-valuemax="100"><i id="fuell"></i></div>
+      <p class="zielT num" id="zielT"></p>
+    </div>
+  </section>
+
+  <section class="karte" id="liste" aria-label="Einträge"></section>
+
+  <section class="karte tipp" id="tipp" hidden>
+    <h2>Damit deine Einträge bleiben</h2>
+    <p>Safari kann Daten löschen, wenn du die Seite etwa eine Woche nicht öffnest. Leg sie deshalb am besten gleich als App ab: Teilen → „Zum Home-Bildschirm“, und nutze dann nur noch die App.</p>
+    <button class="text" id="tippB">Verstanden</button>
+  </section>
+
+  <section class="karte woche"><h2>Letzte 7 Tage, kcal</h2><div class="saeulen num" id="saeulen"></div></section>
+</main>
+
+<div class="unten"><div class="mitte">
+  <button class="haupt" id="scanB"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M7.5 8v8M11 8v8M13.5 8v8M16.8 8v8"/></svg>Barcode scannen</button>
+  <button class="neben" id="handB">Von Hand</button>
+</div></div>
+
+<div class="meld" id="meld" hidden><span id="meldT" role="status"></span><button id="meldB" hidden>Rückgängig</button></div>
+
+<!-- Kamera -->
+<dialog id="scan" aria-label="Barcode scannen">
+  <video id="video" playsinline muted aria-hidden="true"></video>
+  <div class="rahmen" id="rahmen" aria-hidden="true"></div>
+  <div class="sK">
+    <button id="sZu" aria-label="Schließen"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="licht" aria-label="Licht" aria-pressed="false" hidden><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
+  </div>
+  <div class="sU" id="sU">
+    <div class="haken" id="sHaken" hidden><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div role="status"><p class="tt" id="sTitel" hidden></p><p id="sText"></p></div>
+    <button class="hell" id="sNochmal" hidden>Kamera einschalten</button>
+    <form id="nrForm" novalidate hidden>
+      <label for="nr">Nummer unter dem Strichcode</label>
+      <input class="feld num" id="nr" inputmode="numeric" autocomplete="off" maxlength="20" enterkeyhint="search">
+      <p class="fehl" id="nrFehl" role="alert" hidden></p>
+      <button class="hell">Produkt suchen</button>
+    </form>
+    <button class="glas" id="nrB">Nummer eintippen</button>
+    <button class="glas" id="fotoB" hidden>Foto vom Barcode wählen</button>
+    <input type="file" id="foto" accept="image/*" hidden>
+  </div>
+</dialog>
+
+<!-- Menge / Von Hand / Ändern -->
+<dialog class="blatt" id="blatt" aria-labelledby="bT">
+  <div class="bk"><h2 id="bT"></h2><button class="ico" data-zu aria-label="Schließen"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form id="bF" novalidate>
+    <p class="unter num" id="bU"></p>
+    <div class="hinw" id="bH" hidden><span id="bHT"></span><button type="button" id="bNochmal" hidden>Nochmal suchen</button></div>
+    <div id="bZ" hidden><p class="lab">Zuletzt</p><div class="karte" id="bZL"></div><p class="lab" style="margin-top:18px">Oder neu eintragen</p></div>
+    <div id="bE" hidden>
+      <div class="grp"><label for="fN">Name</label><input class="feld" id="fN" autocomplete="off" maxlength="120" enterkeyhint="next"></div>
+      <div class="grp zwei">
+        <div><label for="fK">kcal je 100 <span class="eh">g</span></label><input class="feld num" id="fK" inputmode="decimal" autocomplete="off" maxlength="8"></div>
+        <div class="wahl" id="fEB" role="radiogroup" aria-label="Einheit"><label><input type="radio" name="eh" value="g" checked><span>g</span></label><label><input type="radio" name="eh" value="ml"><span>ml</span></label></div>
+      </div>
+      <p class="fehl" id="kHin" role="status" hidden>Mehr als 900 kcal je 100 sind nicht möglich. Ist das vielleicht der kJ-Wert? Bitte den kcal-Wert nehmen.</p>
+    </div>
+    <label for="fM">Menge</label>
+    <div class="mitE"><input class="feld num" id="fM" inputmode="decimal" autocomplete="off" maxlength="8" enterkeyhint="done"><b class="eh" aria-hidden="true">g</b></div>
+    <div class="chips" id="chips"></div>
+    <div class="erg num"><output id="bK" for="fM fK">–</output><span>kcal</span></div>
+    <p class="fehl" id="bFehl" role="alert" hidden></p>
+    <button class="haupt" id="bOk">Hinzufügen</button>
+    <div class="reihe"><button type="button" class="text" id="bAend" hidden>Name oder kcal ändern</button><button type="button" class="text" id="bDel" hidden>Eintrag löschen</button></div>
+  </form>
+</dialog>
+
+<!-- Menü -->
+<dialog class="blatt" id="menu" aria-labelledby="mT">
+  <div class="bk"><h2 id="mT">Menü</h2><button class="ico" data-zu aria-label="Schließen"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="inn">
+    <form class="abs" id="zF" novalidate style="padding:16px">
+      <h3>Tagesziel</h3>
+      <p>Freiwillig. Ohne Ziel siehst du nur die Tagessumme.</p>
+      <div class="grp"><label for="zI">kcal pro Tag</label><input class="feld num" id="zI" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="kein Ziel"></div>
+      <p class="fehl" id="zFehl" role="alert" hidden></p>
+      <div class="knoe"><button class="ak">Speichern</button><button type="button" id="zWeg">Kein Ziel</button></div>
+    </form>
+    <section class="abs">
+      <h3>Deine Daten</h3>
+      <p>Alles, was du einträgst, bleibt nur auf diesem Gerät. Nur die gescannte Nummer geht zum Nachschlagen an Open Food Facts.</p>
+      <p id="homeHin">Safari kann Daten löschen, wenn du die Seite etwa eine Woche nicht öffnest. Als App bleiben sie: Teilen → „Zum Home-Bildschirm“. Die App fängt leer an – vorher hier „Daten sichern“, dort „Daten einlesen“.</p>
+      <div class="knoe"><button id="sich">Daten sichern</button><button id="einl">Daten einlesen</button></div>
+      <input type="file" id="datei" accept=".json,application/json" hidden>
+      <p id="dMeld" role="status" style="margin:12px 0 0" hidden></p>
+    </section>
+    <section class="abs">
+      <h3>Nährwerte</h3>
+      <p>Nährwerte: Open Food Facts (von Freiwilligen gepflegt, können Fehler enthalten). Im Zweifel gilt die Packung.</p>
+      <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts öffnen</a>
+    </section>
+  </div>
+</dialog>
+
+<script src="barcode.js"></script>
+<script src="daten.js"></script>
+<script>
+'use strict';
+(function(){
+const $ = id => document.getElementById(id);
+const el = (t, k, s) => { const e = document.createElement(t); if(k) e.className = k; if(s != null) e.textContent = s; return e; };
+const D = window.DATEN, B = window.BARCODE;
+const zahl = n => Number(n).toLocaleString('de-DE', {maximumFractionDigits: 1});
+const ganz = n => Math.round(Number(n)).toLocaleString('de-DE');
+/* „12,5“, „12.5“ und „1.000“ (Tausenderpunkt) – sonst null */
+function lies(s){
+  s = String(s).replace(/\s/g, '');
+  if(/^[1-9]\d{0,2}\.\d{3}$/.test(s)) s = s.replace('.', '');
+  return /^(\d+([.,]\d*)?|[.,]\d+)$/.test(s) ? Number(s.replace(',', '.')) : null;
+}
+const eing = n => n == null ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
+if(!D){ $('tagT').textContent = 'Konnte nicht laden'; $('tagD').textContent = 'Bitte die Seite neu laden.'; return; }
+
+/* ---------- Tage ---------- */
+let heute = D.heute(), tag = heute;
+const alsDatum = s => { const [j, m, t] = s.split('-').map(Number); return new Date(j, m - 1, t, 12); };
+function plus(s, n){ const d = alsDatum(s); d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const tagName = s => s === heute ? 'Heute' : s === plus(heute, -1) ? 'Gestern' : alsDatum(s).toLocaleDateString('de-DE', {weekday: 'long'});
+const tagLang = s => alsDatum(s).toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric'});
+/* Seite bleibt über Mitternacht offen: wer auf „Heute“ steht, wandert mit */
+function pruefTag(){
+  const h = D.heute(); if(h === heute) return;
+  const war = tag === heute; heute = h;
+  if(war || tag > heute) tag = heute;
+  zeige();
+}
+setInterval(pruefTag, 10000);
+addEventListener('focus', pruefTag);
+addEventListener('pageshow', pruefTag);
+addEventListener('kal-geaendert', () => zeige());   /* zeichnet nur die Hauptseite, offene Blätter bleiben unberührt */
+function geh(t){ heute = D.heute(); tag = t > heute ? heute : t; zeige(); }
+$('vor').onclick = () => geh(plus(tag, -1));
+$('nach').onclick = () => geh(plus(tag, 1));
+$('zuHeute').onclick = () => { geh(D.heute()); $('scanB').focus({preventScroll: true}); };
+
+/* ---------- Anzeige ---------- */
+function zeige(){
+  const t = D.tag(tag);
+  $('tagT').textContent = tagName(tag); $('tagD').textContent = tagLang(tag);
+  $('nach').disabled = tag >= heute; $('zuHeute').hidden = tag === heute;
+  $('sum').textContent = ganz(t.summe);
+  const z = t.ziel; $('zielBox').hidden = !z;
+  if(z){
+    const p = Math.min(100, t.summe / z * 100), r = Math.round(z - t.summe);
+    $('fuell').style.width = p + '%'; $('balken').setAttribute('aria-valuenow', Math.round(p));
+    const b = el('b', '', r === 0 ? 'Tagesziel erreicht' : r > 0 ? 'noch ' + ganz(r) + ' kcal' : ganz(-r) + ' kcal über dem Ziel');
+    $('zielT').replaceChildren(b, ' · Ziel ' + ganz(z));
+  }
+  const L = $('liste');
+  if(!t.eintraege.length){
+    const l = el('div', 'leer'); l.append(el('b', '', 'Noch nichts eingetragen'), 'Scanne den Barcode auf der Packung oder trag etwas von Hand ein.');
+    L.replaceChildren(l);
+  } else L.replaceChildren(...t.eintraege.slice().sort((a, b) => b.zeit - a.zeit).map(e => {
+    const k = el('span', 'zK num', ganz(e.kcal) + ' '); k.append(el('small', '', 'kcal'));
+    return zeile(e.name, zahl(e.menge) + ' ' + e.einheit, k, () => aendern(tag, e));
+  }));
+  const v = D.verlauf(7), mx = Math.max(1, ...v.map(x => x.summe));
+  $('saeulen').replaceChildren(...v.map(x => {
+    const b = el('button', 'sl'), d = alsDatum(x.datum), s = el('span', 'b'), i = el('i');
+    i.style.height = (x.summe ? Math.max(3, x.summe / mx * 100) : 0) + '%'; s.append(i);
+    b.append(el('span', 'w', x.summe ? ganz(x.summe) : ''), s, el('span', 't', d.toLocaleDateString('de-DE', {weekday: 'short'}).replace('.', '')));
+    b.setAttribute('aria-pressed', x.datum === tag);
+    b.setAttribute('aria-label', tagName(x.datum) + ', ' + tagLang(x.datum) + ': ' + ganz(x.summe) + ' kcal');
+    b.onclick = () => { geh(x.datum); scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
+    return b;
+  }));
+}
+function zeile(name, unten, rechts, fn){
+  const b = el('button', 'zeile'); b.type = 'button';
+  b.append(el('span', 'zN', name), el('span', 'zM num', unten), rechts); b.onclick = fn; return b;
+}
+
+/* ---------- Meldung mit Rückgängig ---------- */
+let mUhr;
+function melde(text, rueck){
+  clearTimeout(mUhr); $('meld').hidden = false; $('meldT').textContent = text;
+  $('meldB').hidden = !rueck;
+  $('meldB').onclick = () => { $('meld').hidden = true; rueck(); };
+  mUhr = setTimeout(() => $('meld').hidden = true, rueck ? 8000 : 3500);
+}
+function sicher(fn, aus){
+  try { return [fn()]; }
+  catch(e){ const t = e && e.art && e.message || 'Das konnte nicht gespeichert werden. Ist der Speicher voll oder „Privates Surfen“ an?'; aus ? aus(t) : melde(t); return null; }
+}
+
+/* ---------- Blätter ---------- */
+document.querySelectorAll('[data-zu]').forEach(b => b.onclick = () => b.closest('dialog').close());
+document.querySelectorAll('.blatt').forEach(d => {
+  let unten = false;   /* nur schließen, wenn auch der Anfang der Berührung daneben lag */
+  const daneben = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right); };
+  d.addEventListener('pointerdown', e => unten = daneben(e));
+  d.addEventListener('click', e => { if(unten && daneben(e)) d.close(); unten = false; });
+});
+/* iPhone-Tastatur: Blatt darüber halten */
+const vv = window.visualViewport;
+function tastatur(){
+  if(vv && vv.scale > 1.02) return;
+  const s = document.documentElement.style;
+  s.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px');
+  s.setProperty('--kb', (vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0) + 'px');
+}
+if(vv){ vv.addEventListener('resize', tastatur); vv.addEventListener('scroll', tastatur); }
+addEventListener('resize', tastatur); tastatur();
+
+/* ---------- Mengenblatt ---------- */
+/* X = {art:'neu'|'hand'|'edit', p:Produkt, frei:bool (Name/kcal offen), datum, id} */
+let X = null;
+function blatt(x){
+  X = x; const p = x.p;
+  $('bT').textContent = x.titel || p.name;
+  $('bF').reset();
+  $('fN').value = p.name || ''; $('fK').value = eing(p.kcal100); $('fM').value = eing(x.menge);
+  document.querySelector('[name=eh][value=' + (p.einheit === 'ml' ? 'ml' : 'g') + ']').checked = true;
+  $('fEB').hidden = x.art === 'edit';
+  $('bH').hidden = !x.hinweis; $('bHT').textContent = x.hinweis || ''; $('bNochmal').hidden = !x.nochmal;
+  $('bDel').hidden = x.art !== 'edit';
+  $('bOk').textContent = x.art === 'edit' ? 'Speichern' : tag === heute ? 'Hinzufügen' : 'Zu ' + (tagName(tag) === 'Gestern' ? 'gestern' : alsDatum(tag).toLocaleDateString('de-DE', {weekday: 'short', day: 'numeric', month: 'long'})) + ' hinzufügen';
+  const zl = x.art === 'hand' ? D.zuletzt(6) : [];
+  $('bZ').hidden = !zl.length;
+  $('bZL').replaceChildren(...zl.map(q => zeile(q.name, (q.marke ? q.marke + ' · ' : '') + (q.kcal100 == null ? '' : zahl(q.kcal100) + ' kcal je 100 ' + q.einheit), el('span', 'zK num', zahl(q.menge) + ' ' + q.einheit),
+    () => neu(q, {menge: q.menge}))));
+  fehler(''); frei(x.frei);
+  if(!$('blatt').open) $('blatt').showModal();
+  $('blatt').scrollTop = 0;
+  const f = zl.length ? null : x.frei ? (p.name ? $('fK') : $('fN')) : $('fM');
+  if(f){ f.focus(); if(f.value) f.select(); }
+}
+function frei(an){
+  X.frei = an; $('bE').hidden = !an; $('bAend').hidden = an;
+  const p = X.p;
+  $('bU').textContent = an ? (p.code ? 'Nummer ' + p.code : '') : [p.marke, zahl(p.kcal100) + ' kcal je 100 ' + p.einheit].filter(Boolean).join(' · ');
+  $('bU').hidden = !$('bU').textContent; rechne();
+}
+const einh = () => document.querySelector('[name=eh]:checked').value;
+const kc100 = () => X.frei ? lies($('fK').value) : X.p.kcal100;
+let chipsFuer = '';
+function rechne(){
+  const e = einh(), m = lies($('fM').value), k = kc100();
+  document.querySelectorAll('.eh').forEach(x => x.textContent = e);
+  $('fM').setAttribute('aria-label', 'Menge in ' + (e === 'ml' ? 'Milliliter' : 'Gramm'));
+  $('bK').textContent = m != null && m <= 10000 && k != null && k <= 900 ? ganz(D.kcal(m, k)) : '–';
+  $('kHin').hidden = !(X.frei && k > 900);
+  const po = X.p.portion > 0 ? X.p.portion : null, key = po + e;
+  if(key !== chipsFuer || !$('chips').children.length){
+    chipsFuer = key;
+    $('chips').replaceChildren(...[...(po ? [po] : []), ...[50, 100, 200, 250].filter(n => n !== po)].map((n, i) => {
+      const b = el('button', 'num', (po && !i ? 'Portion ' : '') + zahl(n) + ' ' + e); b.type = 'button'; b.dataset.m = n;
+      b.onclick = () => { $('fM').value = eing(n); fehler(''); rechne(); }; return b;
+    }));
+  }
+  for(const b of $('chips').children) b.setAttribute('aria-pressed', m != null && Math.abs(Number(b.dataset.m) - m) < .005);
+}
+function fehler(t, feld){
+  $('bFehl').hidden = !t; $('bFehl').textContent = t;
+  for(const f of ['fN', 'fK', 'fM']) f === feld ? $(f).setAttribute('aria-invalid', 'true') : $(f).removeAttribute('aria-invalid');
+  /* Meldung direkt unter das Feld – weiter unten läge sie hinter der Tastatur */
+  if(feld){ $(feld).closest('.grp, .mitE').after($('bFehl')); $(feld).focus(); } else $('bOk').before($('bFehl'));
+}
+$('bF').addEventListener('input', () => { if(!$('bFehl').hidden) fehler(''); rechne(); });
+$('bAend').onclick = () => { frei(true); $('fK').focus(); $('fK').select(); };
+$('bNochmal').onclick = () => { const c = X.p.code; $('blatt').close(); scanAuf(c); };
+$('bF').onsubmit = ev => {
+  ev.preventDefault(); if(!$('blatt').open) return;
+  const p = X.p, name = X.frei ? $('fN').value.trim() : p.name, k = kc100(), m = lies($('fM').value), e = einh();
+  if(!name) return fehler('Wie heißt das Lebensmittel?', 'fN');
+  if(k == null) return fehler('Bitte die kcal je 100 ' + e + ' eintragen – steht auf der Packung.', 'fK');
+  if(k > 900) { fehler(''); $('fK').focus(); return; }   /* Hinweis kHin steht schon da */
+  if(!m) return fehler('Wie viel war es? Bitte eine Menge eintragen.', 'fM');
+  if(m > 10000) return fehler('Bitte die Menge prüfen – höchstens 10.000 ' + e + '.', 'fM');
+  pruefTag();
+  const dat = X.art === 'edit' ? X.datum : tag;
+  const ok = sicher(() => {
+    const anders = X.frei && (name !== p.name || k !== p.kcal100 || e !== p.einheit);
+    if(X.art === 'edit') return D.aendern(dat, X.id, X.frei ? {menge: m, name, kcal100: k} : {menge: m});
+    if(p.code && anders) D.merken({code: p.code, name, marke: p.marke || '', kcal100: k, einheit: e, portion: e === p.einheit ? p.portion || null : null, quelle: 'eigen'});
+    return D.hinzu(dat, {code: p.code || null, name, menge: m, einheit: e, kcal100: k});
+  }, fehler);
+  if(!ok) return;
+  if(!ok[0]){ $('blatt').close(); zeige(); return melde('Diesen Eintrag gibt es nicht mehr.'); }
+  $('blatt').close(); zeige();
+  melde(X.art === 'edit' ? 'Geändert' : ganz(D.kcal(m, k)) + ' kcal hinzugefügt');
+};
+$('bDel').onclick = () => {
+  const dat = X.datum, id = X.id, w = sicher(() => D.loeschen(dat, id), fehler); if(!w) return;
+  $('blatt').close(); zeige();
+  if(!w[0]) melde('Diesen Eintrag gibt es nicht mehr.');
+  else melde('„' + w[0].name + '“ gelöscht', () => { if(sicher(() => D.zurueck(dat, w[0]))) zeige(); });
+};
+const neu = (p, o) => blatt(Object.assign({art: 'neu', p, frei: p.kcal100 == null}, o));
+const aendern = (datum, e) => blatt({art: 'edit', p: {code: e.code, name: e.name, marke: '', kcal100: e.kcal100, einheit: e.einheit, portion: null}, menge: e.menge, datum, id: e.id, frei: false});
+$('handB').onclick = () => { pruefTag(); blatt({art: 'hand', titel: 'Von Hand eintragen', p: {code: null, name: '', marke: '', kcal100: null, einheit: 'g', portion: null}, frei: true}); };
+
+/* ---------- Scannen ---------- */
+const V = $('video');
+let gen = 0, griff = null, anlauf = null, verdeckt = false, tippUhr;   /* gen: alte Antworten (Kamera, Suche) erkennen und verwerfen */
+function kameraAus(){
+  clearTimeout(tippUhr);
+  if(anlauf){ if(anlauf.stopp) anlauf.stopp(); anlauf = null; }   /* Abbruch schon während des Startens */
+  if(griff){ try { griff.stopp(); } catch(e){} griff = null; }
+  const s = V.srcObject; if(s && s.getTracks){ s.getTracks().forEach(t => t.stop()); V.srcObject = null; }
+  V.classList.add('aus'); $('licht').hidden = true; $('licht').setAttribute('aria-pressed', 'false');
+}
+/* o: live, haken, titel, text, kl (kleiner Text), kamera (Knopftext), nr (Feld offen), ohne (keine Auswege), foto */
+function sicht(o){
+  verdeckt = false; $('rahmen').hidden = !o.live; $('sHaken').hidden = !o.haken;
+  $('sTitel').hidden = !o.titel; $('sTitel').textContent = o.titel || '';
+  $('sText').textContent = o.text || ''; $('sText').hidden = !o.text; $('sText').className = o.kl ? 'kl' : '';
+  $('sNochmal').hidden = !o.kamera; $('sNochmal').textContent = o.kamera || '';
+  $('nrForm').hidden = !o.nr; $('nrB').hidden = !!(o.nr || o.ohne); $('fotoB').hidden = !o.foto;
+  $('sU').classList.toggle('mittig', !o.live && !o.nr);
+  $('nrForm')[o.nr ? 'after' : 'before']($('sNochmal')); $('sNochmal').className = o.nr ? 'glas' : 'hell';
+  $('nrFehl').hidden = true;
+}
+const FEHLER = {
+  erlaubnis: ['Kamera ist nicht erlaubt', 'iPhone: Einstellungen → Apps → Safari → Kamera → „Fragen“ oder „Erlauben“ (ältere Geräte: Einstellungen → Safari → Kamera). Danach hier noch einmal versuchen oder die Seite neu öffnen.'],
+  keine: ['Keine Kamera gefunden', 'Vielleicht nutzt gerade eine andere App die Kamera. Du kannst auch die Nummer unter dem Strichcode eintippen.'],
+  https: ['Kamera geht hier nicht', 'Die Kamera funktioniert nur, wenn die Adresse mit https:// beginnt. Du kannst die Nummer eintippen oder ein Foto wählen.'],
+  sonst: ['Die Kamera startet nicht', 'Bitte noch einmal versuchen. Sonst kannst du die Nummer eintippen oder ein Foto wählen.']
+};
+function scanFehler(art){
+  gen++; kameraAus(); const f = FEHLER[art] || FEHLER.sonst;
+  sicht({titel: f[0], text: f[1], kl: 1, kamera: art === 'https' ? '' : 'Nochmal versuchen', foto: !!B});
+}
+async function kameraAn(){
+  kameraAus(); const my = ++gen;
+  sicht({live: 1, text: 'Kamera startet …'});
+  if(!B) return scanFehler('sonst');
+  try {
+    const start = anlauf = B.starten(V, {
+      gefunden: code => { if(my === gen) suchen(code); },
+      fehler: art => { if(my === gen) scanFehler(art); }
+    });
+    const g = await start;
+    if(my !== gen){ if(g) g.stopp(); return; }
+    if(!g) return;
+    anlauf = null; griff = g; V.classList.remove('aus'); $('licht').hidden = !g.kannLicht;
+    $('sText').textContent = 'Halte den Strichcode in den Rahmen – er wird von selbst erkannt.';
+    tippUhr = setTimeout(() => { if(my === gen) $('sText').textContent = 'Klappt es nicht? Etwas mehr Abstand, gutes Licht und die Packung glatt halten – oder die Nummer eintippen.'; }, 12000);
+  } catch(e){ if(my === gen) scanFehler('sonst'); }
+}
+function scanAuf(code){
+  pruefTag(); $('nr').value = '';
+  if(!$('scan').open) $('scan').showModal();
+  if(typeof code === 'string') suchen(code); else kameraAn();
+}
+$('scanB').onclick = () => scanAuf();
+/* Kamera sofort aus; das close-Ereignis (Esc) kann verspätet kommen und darf eine neu geöffnete Kamera nicht treffen */
+$('sZu').onclick = () => { gen++; kameraAus(); $('scan').close(); };
+$('scan').addEventListener('close', () => { if(!$('scan').open){ gen++; kameraAus(); } });
+$('sNochmal').onclick = kameraAn;
+$('licht').onclick = async () => {
+  const b = $('licht'), g = griff; if(!g) return;
+  const an = b.getAttribute('aria-pressed') !== 'true';
+  let ok = false; try { ok = await g.licht(an); } catch(e){}
+  if(g === griff) b.setAttribute('aria-pressed', ok ? an : !an);
+};
+function pause(text){ gen++; kameraAus(); sicht({titel: 'Kamera ist aus', text, kamera: 'Weiter scannen', foto: 1}); }
+/* Seite verdeckt: Kamera frei; beim Zurückkommen geht es von selbst weiter */
+function weg(){ if($('scan').open && !$('rahmen').hidden){ pause(''); verdeckt = true; } }
+function wieder(){ pruefTag(); if($('scan').open && verdeckt) kameraAn(); }
+document.addEventListener('visibilitychange', () => document.hidden ? weg() : wieder());
+addEventListener('pagehide', weg); addEventListener('pageshow', wieder);
+
+$('nrB').onclick = () => { gen++; kameraAus(); sicht({nr: 1, kamera: 'Doch lieber scannen'}); $('nr').focus(); };
+$('nrForm').onsubmit = ev => {
+  ev.preventDefault();
+  const c = $('nr').value.replace(/\D/g, ''), gut = B ? B.gueltig(c) : /^(\d{8}|\d{12,13})$/.test(c);
+  if(gut) return suchen(c);
+  $('nrFehl').hidden = false;
+  $('nrFehl').textContent = /^(\d{8}|\d{12,13})$/.test(c) ? 'Die Nummer passt nicht ganz – bitte die Ziffern vergleichen.' : 'Es sollten 8, 12 oder 13 Ziffern sein, auch die kleine ganz vorne.';
+  $('nr').focus();
+};
+$('fotoB').onclick = () => { $('foto').value = ''; $('foto').click(); };
+$('foto').onchange = async () => {
+  const f = $('foto').files[0]; if(!f) return;
+  const my = ++gen; kameraAus(); sicht({text: 'Foto wird gelesen …', ohne: 1});
+  let r = null; try { r = await B.lesen(f); } catch(e){}
+  if(my !== gen) return;
+  if(r && r.code) suchen(r.code);
+  else sicht({titel: 'Kein Barcode erkannt', text: 'Auf dem Foto war kein Strichcode sicher zu lesen. Geh näher heran oder tipp die Nummer ein.', kamera: 'Scannen', foto: 1});
+};
+
+async function suchen(code){
+  gen++; const my = gen; kameraAus();
+  sicht({haken: 1, titel: 'Erkannt', text: 'Nummer ' + code + ' wird nachgeschlagen …', ohne: 1});
+  if(navigator.vibrate) try { navigator.vibrate(60); } catch(e){}
+  let p = null, f = null;
+  const warte = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    [p] = await Promise.all([Promise.race([D.produkt(code), warte(15000).then(() => { throw Object.assign(new Error('zeit'), {art: 'zeit'}); })]), warte(600)]);
+  } catch(e){ f = e || {}; }
+  if(my !== gen) return;
+  $('scan').close();
+  if(p && p.kcal100 != null) return neu(p);
+  if(p) return neu(p, {hinweis: 'Das Produkt ist bekannt, aber die Kalorien fehlen noch. Trag sie bitte von der Packung ein – ich merke sie mir für das nächste Mal.'});
+  const leer = {code, name: '', marke: '', kcal100: null, einheit: 'g', portion: null};
+  if(f) return neu(leer, {titel: f.art === 'offline' ? 'Kein Internet' : 'Suche klappt gerade nicht', nochmal: 1,
+    hinweis: (f.art === 'offline' ? 'Die Suche braucht Internet.' : f.art === 'server' && f.message || 'Die Produktsuche antwortet im Moment nicht.') + ' Du kannst Name und kcal auch von der Packung eintragen – ich merke sie mir zu dieser Nummer.'});
+  neu(leer, {titel: 'Noch unbekannt', hinweis: 'Dieses Produkt kenne ich noch nicht. Trag Name und kcal einmal von der Packung ein – beim nächsten Scan ist es dann da.'});
+}
+
+/* ---------- Tipp Home-Bildschirm (einmalig; navigator.standalone gibt es nur auf iPhone/iPad) ---------- */
+const imBrowser = navigator.standalone === false;
+const TIPP = 'kal_tipp_home';
+let tippWeg = false; try { tippWeg = !!localStorage.getItem(TIPP); } catch(e){}
+$('tipp').hidden = !imBrowser || tippWeg;
+$('tippB').onclick = () => { $('tipp').hidden = true; try { localStorage.setItem(TIPP, '1'); } catch(e){} $('menuB').focus({preventScroll: true}); };
+
+/* ---------- Menü ---------- */
+const zFehl = t => { $('zFehl').hidden = !t; $('zFehl').textContent = t; };
+$('menuB').onclick = () => {
+  $('zI').value = D.ziel() || ''; zFehl(''); $('dMeld').hidden = true;
+  $('homeHin').hidden = !imBrowser;
+  $('menu').showModal(); $('menu').scrollTop = 0;
+};
+$('zF').onsubmit = ev => {
+  ev.preventDefault(); const s = $('zI').value.trim(), n = s ? lies(s) : null;
+  if(s && (!n || n > 20000)) return zFehl('Bitte eine Zahl bis 20.000 eintragen oder „Kein Ziel“ wählen.');
+  setzeZiel(n ? Math.round(n) : null);
+};
+$('zWeg').onclick = () => setzeZiel(null);
+function setzeZiel(n){
+  if(!sicher(() => D.setzeZiel(n), zFehl)) return;
+  $('menu').close(); zeige(); melde(n ? 'Tagesziel ' + ganz(n) + ' kcal' : 'Ohne Tagesziel');
+}
+const dMeld = t => { $('dMeld').hidden = false; $('dMeld').textContent = t; };
+$('sich').onclick = async () => {
+  let txt; try { txt = D.sichern(); } catch(e){ return dMeld('Das Sichern hat nicht geklappt.'); }
+  const name = 'Kalorien-Sicherung-' + D.heute() + '.json';
+  const datei = new File([txt], name, {type: 'application/json'});
+  /* iPhone/iPad: Teilen-Menü („In Dateien sichern“), sonst normaler Download */
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files: [datei]})){
+    try { await navigator.share({files: [datei]}); return dMeld('Sicherung weitergegeben.'); }
+    catch(e){ if(e.name === 'AbortError') return; }
+  }
+  const a = el('a'), u = URL.createObjectURL(datei); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000); dMeld('Sicherung gespeichert: ' + name);
+};
+$('einl').onclick = () => { $('datei').value = ''; $('datei').click(); };
+$('datei').onchange = async () => {
+  const f = $('datei').files[0]; if(!f) return;
+  try { const n = D.einlesen(await f.text()); zeige(); dMeld(!n ? 'Alles war schon da – keine neuen Einträge.' : n === 1 ? '1 Eintrag eingelesen.' : ganz(n) + ' Einträge eingelesen.'); }
+  catch(e){ dMeld(e && e.art && e.message || 'Diese Datei ist keine Sicherung vom Kalorienzähler. Es wurde nichts geändert.'); }
+};
+
+zeige();
+})();
+</script>
+</body>
+</html>
