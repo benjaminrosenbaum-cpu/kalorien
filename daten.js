@@ -163,7 +163,10 @@ window.DATEN = (function () {
     if (typeof e.zeit !== 'number' || !(e.zeit >= 0 && e.zeit <= 8.64e15)) return null;
     const code = e.code == null ? null : norm(e.code);
     if (e.code != null && !code) return null;
-    return { id: e.id, code, name: text(e.name, 120) || 'Ohne Namen', menge: e.menge, einheit: e.einheit, kcal100: e.kcal100, kcal: rund(roh(e)), ew100: ewOk(e.ew100) ? e.ew100 : null, zeit: e.zeit };
+    const r = { id: e.id, code, name: text(e.name, 120) || 'Ohne Namen', menge: e.menge, einheit: e.einheit, kcal100: e.kcal100, kcal: rund(roh(e)), ew100: ewOk(e.ew100) ? e.ew100 : null, zeit: e.zeit };
+    const s = stueckOk(e.stueck, e.einheit);
+    if (s) r.stueck = s;
+    return r;
   }
   /* Nährwerte je 100 g/ml in Gramm: {fett, kh, zucker, eiweiss, salz}, Unbekanntes null; gar nichts bekannt → null */
   const NW = ['fett', 'kh', 'zucker', 'eiweiss', 'salz'];
@@ -533,6 +536,142 @@ window.DATEN = (function () {
     try { setzen(K_MIX, JSON.stringify({ v: V, p: Object.fromEntries(l.slice(-MIX_MAX)) })); } catch (e) { /* egal */ }
   }
 
+  /* ---------- Stückgewichte ---------- */
+
+  /* Was man üblicherweise stückweise isst: 'Namen' | Gramm je Stück (essbarer Anteil, Durchschnitt) | Wort | kcal je 100 g von–bis | weitere erlaubte Wörter
+     Gilt nur, wenn JEDES Wort des Namens bekannt ist (Namen, erlaubte Wörter, NEBEN) und genau eine Zeile passt: „Apfel, roh“ ja, „Apfel, getrocknet“ und „Apfelsaft“ nein.
+     Alles in der Form von falt() (klein, ohne Umlautpunkte). Die Gewichte müssen zu denen in teller.js passen. */
+  const STUECK = `
+ei eier huhnerei huhnereier spiegelei spiegeleier fruhstucksei fruhstuckseier freilandeier bioeier landeier frischeier bodenhaltungseier|55|Stück|120-200
+eigelb huhnereigelb eidotter|19|Stück|280-380
+huhnereiweiss eiklar|36|Stück|40-60
+apfel|150|Stück|40-75
+birne birnen|150|Stück|40-75
+banane bananen|120|Stück|75-110
+orange orangen apfelsine apfelsinen|150|Stück|35-65
+mandarine mandarinen clementine clementinen|65|Stück|35-65
+grapefruit grapefruits|200|Stück|30-60|oder rosa
+zitrone zitronen|60|Stück|20-60
+kiwi kiwis|70|Stück|40-75
+pfirsich pfirsiche|120|Stück|35-65
+nektarine nektarinen|125|Stück|35-65
+aprikose aprikosen|45|Stück|35-65
+pflaume pflaumen|35|Stück|35-65
+zwetschge zwetschgen|25|Stück|35-65
+kaki kakis|170|Stück|55-90
+mango mangos|220|Stück|50-80
+feige feigen|50|Stück|50-90
+avocado avocados|150|Stück|120-230|hass
+passionsfrucht passionsfruchte maracuja maracujas|18|Stück|45-110
+litschi litschis|10|Stück|55-90
+erdbeere erdbeeren|15|Stück|25-50
+kirsche kirschen susskirsche susskirschen|7|Stück|45-80
+traube trauben weintraube weintrauben|5|Stück|55-85|kernlos kernlose helle dunkle
+tomate tomaten rispentomate rispentomaten strauchtomate strauchtomaten|80|Stück|12-35
+kirschtomate kirschtomaten cherrytomate cherrytomaten cocktailtomate cocktailtomaten|15|Stück|12-40
+karotte karotten mohre mohren mohrrube mohrruben|80|Stück|20-50
+paprika paprikaschote paprikaschoten|150|Stück|15-50
+gurke gurken salatgurke salatgurken|350|Stück|8-20
+gewurzgurke gewurzgurken essiggurke essiggurken|40|Stück|8-60
+zucchini|200|Stück|12-30
+aubergine auberginen|250|Stück|15-35
+kohlrabi|200|Stück|18-35
+zwiebel zwiebeln|80|Stück|25-50
+radieschen|10|Stück|10-25
+spargel|60|Stange|12-30|und
+knoblauch|3|Zehe|100-170
+olive oliven|4|Stück|100-350|schwarz schwarze in salzlake abgetropft
+kartoffel kartoffeln salzkartoffel salzkartoffeln pellkartoffel pellkartoffeln speisekartoffel speisekartoffeln|70|Stück|60-95|festkochend vorwiegend mehligkochend festkochende mehligkochende
+ofenkartoffel ofenkartoffeln folienkartoffel folienkartoffeln backkartoffel backkartoffeln|150|Stück|70-130
+susskartoffel susskartoffeln|200|Stück|60-130|im ofen
+kartoffelkloss kartoffelklosse kartoffelknodel kloss klosse|100|Stück|80-160
+semmelknodel|90|Stück|120-220
+krokette kroketten kartoffelkrokette kartoffelkroketten|25|Stück|130-250
+rosti|75|Stück|130-260
+reibekuchen kartoffelpuffer|65|Stück|130-260
+brot bauernbrot weissbrot mischbrot graubrot schwarzbrot roggenbrot roggenmischbrot vollkornbrot weizenvollkornbrot roggenvollkornbrot dinkelvollkornbrot roggenschrotbrot walnussbrot tessinerbrot dinkelbrot sauerteigbrot weizenbrot weizenmischbrot eiweissbrot|50|Scheibe|180-340|dunkles helles halbweissbrot ruchbrot walliser mit sauerteig
+toast toastbrot buttertoast vollkorntoast weizentoast dreikorntoast|25|Scheibe|210-330|mit butter pflanzenolen dunkel
+baguette ciabatta|25|Scheibe|220-310
+butterzopf|40|Scheibe|260-400
+knackebrot|10|Scheibe|300-420|mit leinsamen sesam
+zwieback|10|Stück|350-450
+reiswaffel reiswaffeln|8|Stück|350-410
+brotchen semmel semmeln schrippe schrippen weizenbrotchen vollkornbrotchen dinkelbrotchen roggenbrotchen mehrkornbrotchen kornerbrotchen kaiserbrotchen aufbackbrotchen|60|Stück|210-330
+laugenbrotchen laugenstange laugenstangen laugenbrezel laugenbrezeln brezel brezeln breze brezen brezn|80|Stück|220-345
+laugencroissant laugencroissants|80|Stück|280-460
+croissant croissants buttercroissant buttercroissants|60|Stück|330-500|hell butter
+berliner krapfen|70|Stück|280-420
+donut donuts|60|Stück|330-500|schokoladen glasur mit
+wiener wurstchen bockwurst bockwurste frankfurter knackwurst knackwurste|60|Stück|180-380|geflugel
+weisswurst weisswurste|70|Stück|200-350
+bratwurst bratwurste schweinebratwurst kalbsbratwurst grillwurst rostbratwurst|120|Stück|180-380
+currywurst|200|Stück|130-320
+frikadelle frikadellen bulette buletten|100|Stück|130-320|rind in rapsol
+fischstabchen|30|Stück|140-320|paniert und vorfrittiert in rapsol im ofen
+nugget nuggets|20|Stück|150-320|hahnchen chicken
+falafel falafeln|20|Stück|150-380|frittiert in holl rapsol
+cevapcici|25|Stück|150-320
+gemusebratling gemusebratlinge|75|Stück|100-280
+schnitzel schweineschnitzel putenschnitzel hahnchenschnitzel kalbsschnitzel|150|Stück|90-320|wiener aus geflugel kalb rind schwein paniert in rapsol
+cordon|180|Stück|120-320|bleu aus hahnchen kalbsschnitzel schweineschnitzel
+kotelett koteletts schweinekotelett|150|Stück|110-300|schwein kalb
+rinderroulade rinderrouladen|180|Stück|90-250
+kohlroulade kohlrouladen|250|Stück|60-180
+schaschlik|170|Stück|90-260
+garnele garnelen|12|Stück|50-120|geschalt tiefgekuhlt oder
+sushi|30|Stück|110-230
+maultasche maultaschen|85|Stück|130-260
+pfannkuchen eierkuchen|100|Stück|130-280
+pizza|350|Pizza|110-320|margherita hawaii prosciutto e funghi quattro formaggi al tonno salami speciale thunfisch schinken mit gemuse mascarpone und rucola
+gouda emmentaler edamer tilsiter greyerzer appenzeller|30|Scheibe|220-440|in scheiben jung junger mittelalt mittelalter alt alter vollfett viertelfett rohmilch pasteurisiert
+mozzarella|125|Kugel|180-320
+hinterschinken vorderschinken kochschinken|20|Scheibe|80-180
+rohschinken|10|Scheibe|130-320
+salami|10|Scheibe|250-520|billiglinie
+raucherlachs|25|Scheibe|130-260
+apfelkuchen aprikosenkuchen birnenkuchen brombeerkuchen johannisbeerkuchen kirschenkuchen pflaumenkuchen rhabarberkuchen zwetschgenkuchen|120|Stück|110-350|mit blatterteig kuchenteig sussem murbeteig
+kasekuchen|130|Stück|200-400|suss
+schokoladenkuchen ruhrkuchen marmorkuchen|90|Stück|250-520|feucht
+apfelstrudel|150|Stück|130-320
+quiche zwiebelkuchen spinatkuchen tomatenkuchen|200|Stück|120-380|lorraine kase herzhaft mit blatterteig kuchenteig`
+    .trim().split('\n').map(z => {
+      const [n, g, wort, k, mehr] = z.split('|'), [ab, bis] = k.split('-').map(Number), namen = n.split(' ');
+      return { namen: new Set(namen), alle: new Set(namen.concat(mehr ? mehr.split(' ') : [])), g: +g, wort, ab, bis };
+    });
+  /* ganze Namen, die nicht in die Regel oben passen */
+  const STUECK_GENAU = new Map([
+    ['Kartoffel, im Ofen gebacken, ohne Fettzugabe', 150], ['Gurke, in Essig eingelegt', 40],
+    ['Hart- und Halbhartkäse, vollfett (Durchschnitt)', 30, 'Scheibe'], ['Lachs, geräuchert', 25, 'Scheibe'],
+    ['Schmelzkäse, Scheibe, Rahmstufe', 20, 'Scheibe'], ['Schmelzkäse, Scheibe, viertelfett', 20, 'Scheibe'], ['Schmelzkäse, Scheibe, vollfett', 20, 'Scheibe'],
+    ['Hähnchen, Schenkel, mit Haut, gebraten, ohne Fettzugabe', 130], ['Forelle, ganz, gekocht, ohne Fettzugabe', 180],
+    ['Gefüllte Paprika', 300], ['Hot Dog in Weißbrot mit Ketchup und Senf', 150], ['Kebab im Fladenbrot', 350], ['Schwarzwälder Kirschtorte', 130],
+    ['Sahneeis, Aroma', 50, 'Kugel'], ['Sahneeis, Frucht', 50, 'Kugel'], ['Sorbet, Frucht', 50, 'Kugel']
+  ].map(([n, g, wort]) => [worte(n).join(' '), { g, wort: wort || 'Stück' }]));
+  /* ändern nichts am Gewicht */
+  const NEBEN = new Set(('roh rohe frisch frische frischer frisches natur bio demeter ganz ganze gekocht gekochte gedampft gedunstet gebraten gebacken festgekocht hartgekocht hartgekochte ohne fettzugabe durchschnitt andere sorte'
+    + ' rot rote roter grun grune gruner gelb gelbe weiss weisse reif reife aus freiland freilandhaltung bodenhaltung deutsche deutscher deutschland regional gute guteklasse klasse handelsklasse grosse a m l xl i ii'
+    + ' vollkorn mehrkorn weizen dinkel roggen stuck st er pack packung x g').split(' '));
+  const WORT = { 'Stück': 'Stück', Scheibe: 'Scheiben', Kugel: 'Kugeln', Zehe: 'Zehen', Stange: 'Stangen', Pizza: 'Pizzen' };
+  const wortOk = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(WORT, w);
+
+  /* → {g: Gramm je Stück, wort} oder null. Kennt das Produkt selbst eine Portion nahe am üblichen Gewicht, gilt diese. Im Zweifel null. */
+  function stueck(p) {
+    if (!istObj(p) || p.einheit !== 'g') return null;
+    const marke = new Set(worte(p.marke || '')), alle = worte(p.name || ''), genau = STUECK_GENAU.get(alle.join(' '));
+    let s = genau;
+    if (!s) {
+      const l = STUECK.filter(z => alle.some(w => z.namen.has(w)) && alle.every(w => z.alle.has(w) || NEBEN.has(w) || marke.has(w) || /^\d+(er|g)?$/.test(w)));
+      if (l.length !== 1 || (typeof p.kcal100 === 'number' && !(p.kcal100 >= l[0].ab && p.kcal100 <= l[0].bis))) return null;
+      s = l[0];
+    }
+    const po = p.portion;
+    return { g: typeof po === 'number' && po >= s.g * .6 && po <= s.g * 1.6 ? po : s.g, wort: s.wort };
+  }
+  /* „2 Scheiben“ */
+  const stueckText = (n, wort) => String(Math.round(n * 100) / 100).replace('.', ',') + ' ' + (n > 1 ? WORT[wort] : wort);
+  /* Angabe am Eintrag {n, wort}; Unsinn → null (der Eintrag selbst bleibt gültig, es zählen die Gramm) */
+  const stueckOk = (s, einheit) => istObj(s) && einheit === 'g' && typeof s.n === 'number' && s.n > 0 && s.n <= MENGE_MAX && wortOk(s.wort) ? { n: s.n, wort: s.wort } : null;
+
   /* ---------- Tagebuch ---------- */
 
   /* ältere Einträge kennen kein Eiweiß: aus dem gemerkten Produkt nehmen, wenn die kcal noch dieselben sind */
@@ -567,7 +706,7 @@ window.DATEN = (function () {
     if (!istObj(o)) throw fehler('eingabe', 'Kein Eintrag angegeben.');
     return einfuegen(datum, eintragOk({
       id: neueId(), code: norm(o.code), name: typeof o.name === 'string' ? o.name : '', menge: mengeLesen(o.menge),
-      einheit: o.einheit === 'ml' ? 'ml' : 'g', kcal100: kcalLesen(o.kcal100), ew100: ewLesen(o.ew100), zeit: Date.now()
+      einheit: o.einheit === 'ml' ? 'ml' : 'g', kcal100: kcalLesen(o.kcal100), ew100: ewLesen(o.ew100), zeit: Date.now(), stueck: o.stueck
     }));
   }
   /* → geänderter Eintrag; null, wenn es ihn nicht mehr gibt */
@@ -576,7 +715,11 @@ window.DATEN = (function () {
     const m = datum.slice(0, 7), st = monat(m), l = st.tage[datum] || [], i = l.findIndex(x => x.id === id);
     if (i < 0) return null;
     const e = Object.assign({}, l[i]);
-    if (o && o.menge !== undefined) e.menge = mengeLesen(o.menge);
+    if (o && o.menge !== undefined) {
+      e.menge = mengeLesen(o.menge);
+      const s = stueckOk(o.stueck, e.einheit);      /* neue Menge ohne Stückangabe: die alte gilt nicht mehr */
+      if (s) e.stueck = s; else delete e.stueck;
+    }
     if (o && o.kcal100 !== undefined) e.kcal100 = kcalLesen(o.kcal100);
     if (o && o.ew100 !== undefined) e.ew100 = ewLesen(o.ew100);
     if (o && o.name !== undefined) e.name = text(o.name, 120) || e.name;
@@ -626,7 +769,7 @@ window.DATEN = (function () {
       const p = eig.get(k), c = p || (e.code && (cache.get(e.code) || {}).p) || (!e.code && grund().find(g => g.p.name === e.name) || {}).p || {};
       const gilt = p && p.kcal100 !== null ? p : e;      /* eigenes Produkt gilt, sonst was zuletzt eingetragen wurde */
       l.push({ code: e.code, name: gilt.name, marke: c.marke || '', kcal100: gilt.kcal100, einheit: gilt.einheit,
-        portion: c.einheit === gilt.einheit ? c.portion : null, nw: c.nw && c.einheit === gilt.einheit && c.kcal100 === gilt.kcal100 ? c.nw : gilt === e ? nwOk({ eiweiss: e.ew100 }) : null, quelle: p || !e.code ? 'eigen' : 'online', menge: e.menge });
+        portion: c.einheit === gilt.einheit ? c.portion : null, nw: c.nw && c.einheit === gilt.einheit && c.kcal100 === gilt.kcal100 ? c.nw : gilt === e ? nwOk({ eiweiss: e.ew100 }) : null, quelle: p || !e.code ? 'eigen' : 'online', menge: e.menge, stueck: gilt.einheit === e.einheit && e.stueck || null });
     }
     return l;
   }
@@ -792,7 +935,7 @@ window.DATEN = (function () {
 
   return {
     produkt, merken, heute, tag, hinzu, aendern, loeschen, zurueck, verlauf, zuletzt, ziel, setzeZiel, eiweissZiel, setzeEiweissZiel, profil, setzeProfil, bedarf, sichern, einlesen,
-    sucheLokal, sucheOnline, gewaehlt, anruehren, getraenk, mix, mixMerken,
+    sucheLokal, sucheOnline, gewaehlt, anruehren, getraenk, mix, mixMerken, stueck, stueckText,
     kcal: (menge, kcal100) => {
       const m = zahl(menge), k = zahl(kcal100);
       return mengeOk(m) && kcalOk(k) ? rund(m * k / 100) : 0;

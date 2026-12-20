@@ -22,7 +22,8 @@
   --bg:#f8f9fa; --fl:#ffffff; --fl2:#eef0f3; --tx:#1f2937; --tx2:#4b5563; --li:#e2e5ea;
   /* --knopf = Hauptknopf, --ak = dasselbe Grün als Schrift lesbar; --lauf = Fortschritt; --ueber = über dem Ziel (bewusst nie Rot) */
   --knopf:#10b981; --knopfTx:#04261b; --ak:#047857; --akHell:#d1fae5; --rand:#7b8494; --lauf:#0ea5e9; --ueber:#f5b041;
-  --r:18px; --kb:0px; --vh:100vh;
+  --weg:#c43232;   /* nur der Knopf „Löschen“ beim Wischen */
+  --r:18px; --kb:0px; --tg:0px; --vh:100vh; --sab:env(safe-area-inset-bottom);
   --seite:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
 }
 @media (prefers-color-scheme:dark){:root{
@@ -78,6 +79,16 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-
 .zeile+.zeile{border-top:1px solid var(--li)}
 .zeile:active{background:var(--fl2)}
 .zeile:focus-visible{outline-offset:-3px;border-radius:var(--r)}
+/* Tagesliste: nach links wischen = löschen. Der rote Knopf ist nur während des Wischens da */
+#liste{isolation:isolate}
+.wz{position:relative;overflow:hidden}
+.wz+.wz{border-top:1px solid var(--li)}
+.wz>.zeile{position:relative;z-index:1;touch-action:pan-y;-webkit-user-select:none;user-select:none;transition:transform .22s ease}
+.wz>.zeile:not(:active),.wz.auf>.zeile{background:var(--fl)}
+.wz.zieht>.zeile{transition:none}
+.wL{position:absolute;inset:0;display:flex;justify-content:flex-end;align-items:center;background:var(--weg);color:#fff;font-weight:650;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.wL span{width:96px;text-align:center;transition:transform .18s ease}
+.wL:focus-visible{outline-color:#fff;outline-offset:-4px}
 .zN{font-weight:550;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;line-height:1.28}
 .zM{font-size:15px;color:var(--tx2);grid-column:1}
 .zK{grid-column:2;grid-row:1/3;font-weight:650;white-space:nowrap}
@@ -121,8 +132,9 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-
 /* Blätter */
 dialog{border:0;padding:0;color:var(--tx);max-width:none;max-height:none}
 dialog::backdrop{background:rgba(5,12,9,.5)}
-.blatt{position:fixed;inset:auto 0 var(--kb) 0;width:100%;max-width:600px;margin:0 auto;background:var(--bg);border-radius:26px 26px 0 0;max-height:calc(var(--vh) - 16px);overflow:auto;overscroll-behavior:contain;animation:hoch .24s ease}
-.blatt form,.blatt .inn{padding:0 var(--seite) calc(16px + env(safe-area-inset-bottom))}
+/* --tg = Höhe der Tastatur; der untere Rand in Blattfarbe reicht hinter sie, damit die Hauptseite dort nicht durchscheint */
+.blatt{position:fixed;inset:auto 0 calc(var(--kb) - var(--tg)) 0;border-bottom:var(--tg) solid var(--bg);width:100%;max-width:600px;margin:0 auto;background:var(--bg);border-radius:26px 26px 0 0;max-height:calc(var(--vh) - 16px + var(--tg));overflow:auto;overscroll-behavior:contain;animation:hoch .24s ease}
+.blatt form,.blatt .inn{padding:0 var(--seite) calc(16px + var(--sab))}
 .bk{position:sticky;top:0;z-index:1;background:var(--bg);display:grid;grid-template-columns:1fr 48px;align-items:start;gap:8px;padding:12px 8px 8px var(--seite)}
 .bk h2{font-size:21px;font-weight:650;line-height:1.22;padding-top:10px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .unter{color:var(--tx2);font-size:16px;margin-bottom:12px;overflow-wrap:anywhere}
@@ -143,6 +155,12 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
 .mitE{position:relative}
 .mitE .feld{font-size:28px;font-weight:650;min-height:62px;padding-right:60px}
 .mitE b{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:400;font-size:19px;color:var(--tx2);pointer-events:none}
+/* Menge in Stück oder g */
+.mengeZ.mitSt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.mengeZ.mitSt .mitE b{display:none}
+.mengeZ.mitSt .mitE .feld{padding-right:14px}
+.mengeZ .wahl span{padding:0 12px;height:54px}
+#fStT{font-size:16px;color:var(--tx2);margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
 .chips button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--fl);border:1px solid var(--li);font-size:16px;flex:1 0 auto}
 .chips button[aria-pressed=true]{background:var(--akHell);border-color:var(--ak);font-weight:650}
@@ -160,6 +178,25 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
 .erg output{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
 .erg span{color:var(--tx2)}
 .ewB{text-align:center;margin:-8px 0 12px;font-size:17px}
+.nach{margin-top:10px}
+/* Tastatur offen: Titel und Fuß (kcal + Hauptknopf) bleiben stehen, nur die Mitte rollt; eng = kleines iPhone, flach = quer */
+.tast{--sab:0px}
+.tast .fuss{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 14px;position:sticky;bottom:0;z-index:1;background:var(--bg);margin:0 calc(-1*var(--seite));padding:2px var(--seite) 10px}
+.tast .fuss::before{content:"";position:absolute;inset:auto 0 100% 0;height:8px;background:linear-gradient(to top,var(--bg),transparent);pointer-events:none}
+.tast .fuss .erg{padding:0 0 6px}
+.tast .fuss .erg output{font-size:34px}
+.tast .fuss .ewB{margin:0 0 6px}
+.tast .fuss .fehl{width:100%}
+.tast .fuss .haupt{min-height:54px}
+.tast .bk{padding-top:8px;padding-bottom:4px}
+.tast #bF .unter{margin-bottom:8px}
+.tast #bF .chips{margin:8px 0}
+.tast .nach{margin-top:28px}
+.eng #bF .unter{margin-bottom:4px;font-size:15px}
+.eng #bE[hidden]~label{position:absolute;clip-path:inset(50%)}
+.eng #bF .mitE .feld{min-height:54px}
+.eng .fuss .haupt{min-height:50px}
+.flach .fuss,.flach .bk,.flach #suche .sKopf{position:static}
 .fehl{font-weight:600;font-size:16px;margin:0 0 12px;padding-left:12px;border-left:4px solid var(--tx)}
 .text{min-height:44px;padding:0 10px;color:var(--ak);font-weight:600;font-size:16px;border-radius:12px}
 .reihe{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:8px}
@@ -188,7 +225,7 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
 #bedarf details p{margin-bottom:10px}
 
 /* Suchen */
-#suche{height:calc(var(--vh) - 16px)}
+#suche{height:calc(var(--vh) - 16px + var(--tg))}
 #suche .sKopf{position:sticky;top:0;z-index:1;background:var(--bg);padding-bottom:10px}
 #suche .bk{position:static}
 #suF{padding:0 var(--seite)}
@@ -240,7 +277,7 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
 .sK button[aria-pressed=true]{background:#fff;color:#111}
 .rahmen{position:absolute;left:50%;top:42%;width:min(82vw,440px);height:min(46vw,230px);transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.92)}
 .rahmen::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#34d399;animation:lauf 2.2s ease-in-out infinite alternate}
-.sU{position:absolute;z-index:1;inset:auto 0 var(--kb) 0;padding:16px max(20px,var(--seite)) calc(20px + env(safe-area-inset-bottom));text-align:center;max-width:520px;margin:0 auto;max-height:calc(var(--vh) - 80px);overflow:auto}
+.sU{position:absolute;z-index:1;inset:auto 0 var(--kb) 0;padding:16px max(20px,var(--seite)) calc(20px + var(--sab));text-align:center;max-width:520px;margin:0 auto;max-height:calc(var(--vh) - 80px);overflow:auto}
 .sU p{font-size:17px;margin-bottom:12px;text-wrap:balance}
 .sU .tt{font-size:21px;font-weight:650;margin-bottom:8px}
 .sU .kl{font-size:16px;color:#d3ded8;text-align:left;text-wrap:pretty}
@@ -256,7 +293,7 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
 @keyframes hoch{from{transform:translateY(24px);opacity:0}}
 @keyframes lauf{from{transform:translateY(-34px)}to{transform:translateY(34px)}}
 @media (min-width:700px) and (min-height:700px){
-  .blatt{border-radius:26px;bottom:max(var(--kb),calc((100vh - 760px)/3))}
+  .blatt{border-radius:26px;bottom:calc(max(var(--kb),(100vh - 760px)/3) - var(--tg))}
   .mitte{max-width:640px}
 }
 @media (max-width:350px){.unten button,.mix .chips button{font-size:15px}}
@@ -361,19 +398,23 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
       <p class="fehl" id="kHin" role="status" hidden>Mehr als 900 kcal je 100 sind nicht möglich. Ist das vielleicht der kJ-Wert? Bitte den kcal-Wert nehmen.</p>
     </div>
     <label for="fM">Menge</label>
-    <div class="mitE"><input class="feld num" id="fM" inputmode="decimal" autocomplete="off" maxlength="8" enterkeyhint="done"><b class="eh" aria-hidden="true">g</b></div>
+    <div class="mengeZ" id="mZ"><div class="mitE"><input class="feld num" id="fM" inputmode="decimal" autocomplete="off" maxlength="8" enterkeyhint="done"><b class="eh" aria-hidden="true">g</b></div>
+      <div class="wahl" id="fSt" role="radiogroup" aria-label="Menge eingeben in" hidden><label><input type="radio" name="st" value="st"><span id="fStW">Stück</span></label><label><input type="radio" name="st" value="g" aria-label="Gramm"><span>g</span></label></div></div>
+    <p class="num" id="fStT" aria-live="polite" hidden></p>
     <div class="chips" id="chips"></div>
     <div class="grp mix" id="bM" role="group" aria-labelledby="bMT" tabindex="-1" hidden>
       <p class="lab" id="bMT">Womit gemischt?</p>
       <div class="chips" id="bMC"></div>
       <div id="bML" hidden><label for="fL" id="bMLT">Menge</label><div class="mitE"><input class="feld num" id="fL" inputmode="decimal" autocomplete="off" maxlength="8" enterkeyhint="done"><b aria-hidden="true">ml</b></div></div>
     </div>
+    <div class="fuss">
     <div class="erg num"><output id="bK" for="fM fK">–</output><span>kcal</span></div>
     <p class="ewB num" id="bP" hidden></p>
-    <dl class="nw num" id="bN" hidden></dl>
     <p class="fehl" id="bFehl" role="alert" hidden></p>
     <button class="haupt" id="bOk">Hinzufügen</button>
+    </div>
     <div class="reihe"><button type="button" class="text" id="bSuch" hidden>Zurück zur Suche</button><button type="button" class="text" id="bAend" hidden>Angaben ändern</button><button type="button" class="text" id="bDel" hidden>Eintrag löschen</button></div>
+    <dl class="nw num nach" id="bN" hidden></dl>
   </form>
 </dialog>
 
@@ -474,10 +515,10 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
   </div>
 </dialog>
 
-<script src="barcode.js?v=9"></script>
-<script src="grundlebensmittel.js?v=9"></script>
-<script src="daten.js?v=9"></script>
-<script src="teller.js?v=9"></script>
+<script src="barcode.js?v=10"></script>
+<script src="grundlebensmittel.js?v=10"></script>
+<script src="daten.js?v=10"></script>
+<script src="teller.js?v=10"></script>
 <script>
 'use strict';
 (function(){
@@ -536,13 +577,13 @@ function zeige(){
     const b = el('b', '', r === 0 ? 'Tagesziel erreicht' : r > 0 ? 'noch ' + ganz(r) + ' kcal' : ganz(-r) + ' kcal über dem Ziel');
     $('zielT').replaceChildren(b, ' · Ziel ' + ganz(z));
   }
-  const L = $('liste');
+  const L = $('liste'); wO = wS = null;   /* Zeilen werden neu gebaut: nichts Offenes merken */
   if(!t.eintraege.length){
     const l = el('div', 'leer'); l.append(el('b', '', 'Noch nichts eingetragen'), 'Scanne den Barcode auf der Packung, such nach dem Namen oder trag etwas von Hand ein.');
     L.replaceChildren(l);
   } else L.replaceChildren(...t.eintraege.slice().sort((a, b) => b.zeit - a.zeit).map(e => {
     const k = el('span', 'zK num', ganz(e.kcal) + ' '); k.append(el('small', '', 'kcal'));
-    return zeile(e.name, zahl(e.menge) + ' ' + e.einheit + ewT(e.ew100 == null ? null : e.ew100 * e.menge / 100), k, () => aendern(tag, e));
+    return wisch(tag, e.id, e.name, zeile(e.name, mengeT(e) + ewT(e.ew100 == null ? null : e.ew100 * e.menge / 100), k, () => aendern(tag, e)));
   }));
   const v = D.verlauf(7), mx = Math.max(1, ...v.map(x => x.summe));
   $('saeulen').replaceChildren(...v.map(x => {
@@ -555,11 +596,90 @@ function zeige(){
     return b;
   }));
 }
+const mengeT = e => (e.stueck ? D.stueckText(e.stueck.n, e.stueck.wort) + ' · ' : '') + zahl(e.menge) + ' ' + e.einheit;
 const ewT = g => g == null ? '' : ' · Eiweiß ' + zahl(g) + ' g';
 function zeile(name, unten, rechts, fn){
   const b = el('button', 'zeile'); b.type = 'button';
   b.append(el('span', 'zN', name), el('span', 'zM num', unten), rechts); b.onclick = fn; return b;
 }
+
+/* ---------- Wischen zum Löschen ---------- */
+/* wO = offene Zeile, wS = laufende Berührung, wKlick/wRuhe = bis wann Klicks in der Liste nicht zählen (nach Wischen / nach Löschen) */
+const W_AUF = 96;
+let wO = null, wS = null, wKlick = 0, wRuhe = 0;
+function wisch(datum, id, name, z){
+  const w = el('div', 'wz'); w.append(z); w.weg = () => wischWeg(w, datum, id); w.nam = name; return w;
+}
+function wischKnopf(w){
+  clearTimeout(w.uhr); w.classList.add('auf');
+  if(w.kn) return;
+  const b = w.kn = el('button', 'wL'); b.type = 'button'; b.setAttribute('aria-label', 'Löschen: ' + w.nam);
+  b.append(el('span', '', 'Löschen')); b.onclick = w.weg; w.append(b);
+}
+function wischLage(w, dx){
+  const weit = dx > Math.max(W_AUF + 50, w.clientWidth * .55);
+  w.firstChild.style.transform = dx ? 'translateX(' + -dx + 'px)' : '';
+  w.kn.firstChild.style.transform = weit ? 'translateX(' + (W_AUF - dx) + 'px)' : '';   /* Wort springt zum Finger: Loslassen löscht */
+  return weit;
+}
+function wischZu(w){
+  if(!w || !w.kn) return;
+  if(wO === w) wO = null;
+  w.classList.remove('zieht'); wischLage(w, 0); clearTimeout(w.uhr);
+  w.uhr = setTimeout(() => { w.kn.remove(); w.kn = null; w.classList.remove('auf'); }, 240);
+}
+function wischAuf(w){ if(wO !== w) wischZu(wO); wO = w; w.classList.remove('zieht'); wischLage(w, W_AUF); }
+function wischWeg(w, datum, id){
+  const L = $('liste'), i = [...L.children].indexOf(w), h = w.offsetHeight;
+  if(!loesche(datum, id)) return wischZu(w);
+  wRuhe = performance.now() + 350;   /* zweiter schneller Tipp trifft nicht die nachgerückte Zeile */
+  if(i < 0 || !L.querySelector('.wz') || !w.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  /* gelöscht ist schon; die alte Zeile klappt nur noch sichtbar zu */
+  w.inert = true; w.classList.remove('zieht'); L.insertBefore(w, L.children[i] || null);
+  w.firstChild.style.transform = 'translateX(-100%)';
+  w.animate([{height: h + 'px'}, {height: 0}], {duration: 220, easing: 'ease', fill: 'forwards'});
+  setTimeout(() => w.remove(), 240);
+}
+function wischEnde(abbruch){
+  const s = wS; wS = null; if(!s || !s.fest) return;
+  wKlick = performance.now() + 400;
+  const v = performance.now() - s.t > 90 ? 0 : s.v;   /* px je ms, plus = nach links */
+  if(abbruch) return s.von ? wischAuf(s.w) : wischZu(s.w);
+  if(wischLage(s.w, s.dx) && v > -.3) return s.w.weg();
+  (v > .3 || v >= -.3 && s.dx > W_AUF / 2) && s.dx > 0 ? wischAuf(s.w) : wischZu(s.w);
+}
+addEventListener('pointerdown', e => {
+  if(wS) wischEnde(true);   /* zweiter Finger oder verlorenes Loslassen */
+  wKlick = 0;
+  if(!$('liste').contains(e.target)) return wischZu(wO);
+  const w = e.target.closest('.wz');
+  if(!w || w.inert || !e.isPrimary || e.button || e.clientX < 24) return;   /* linker Rand gehört der Zurück-Geste */
+  wS = {w, p: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, t: performance.now(), v: 0, von: wO === w ? W_AUF : 0, dx: 0, fest: false};
+});
+addEventListener('pointermove', e => {
+  const s = wS; if(!s || e.pointerId !== s.p) return;
+  const x = s.x - e.clientX, y = Math.abs(e.clientY - s.y);
+  if(!s.fest){
+    if(y > 8 && y >= Math.abs(x)){ wS = null; return; }   /* senkrecht: Seite scrollt */
+    if(Math.abs(x) < 10 || Math.abs(x) < y * 1.3) return;
+    if(x < 0 && !s.von){ wS = null; return; }
+    s.fest = true; s.x -= x > 0 ? 10 : -10;   /* ohne Sprung loslaufen */
+    if(wO !== s.w) wischZu(wO);
+    wischKnopf(s.w); s.w.classList.add('zieht');
+    try { s.w.setPointerCapture(s.p); } catch(_){}
+  }
+  const t = performance.now(), d = t - s.t;
+  if(d > 0){ s.v = s.v * .4 + (s.lx - e.clientX) / d * .6; s.t = t; s.lx = e.clientX; }
+  s.dx = Math.max(0, Math.min(s.w.clientWidth, s.von + s.x - e.clientX)); wischLage(s.w, s.dx);
+});
+addEventListener('pointerup', e => { if(wS && e.pointerId === wS.p) wischEnde(); });
+addEventListener('pointercancel', e => { if(wS && e.pointerId === wS.p) wischEnde(true); });
+addEventListener('scroll', () => { if(!wS || !wS.fest) wischZu(wO); }, {passive: true});
+$('liste').addEventListener('touchmove', e => { if(wS && wS.fest && e.cancelable) e.preventDefault(); }, {passive: false});
+$('liste').addEventListener('click', e => {
+  const t = performance.now(), zu = wO && !e.target.closest('.wL');
+  if(t < wKlick || t < wRuhe || zu){ e.stopPropagation(); e.preventDefault(); if(zu && t >= wKlick) wischZu(wO); }
+}, true);
 
 /* ---------- Meldung mit Rückgängig ---------- */
 let mUhr;
@@ -586,32 +706,53 @@ document.querySelectorAll('.blatt').forEach(d => {
 const vv = window.visualViewport;
 function tastatur(){
   if(vv && vv.scale > 1.02) return;
-  const s = document.documentElement.style;
-  s.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px');
+  const w = document.documentElement, s = w.style, h = vv ? vv.height : innerHeight, t = vv ? Math.max(0, Math.round(innerHeight - h)) : 0, auf = t > 120;
+  s.setProperty('--vh', h + 'px'); s.setProperty('--tg', t + 'px');
+  w.classList.toggle('tast', auf); w.classList.toggle('eng', auf && h < 400); w.classList.toggle('flach', auf && h < 290);
   s.setProperty('--kb', (vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0) + 'px');
+  if(t !== tGr){ tGr = t; if(auf) blick(true); }
 }
+/* Feld ganz ins Blatt holen: am liebsten ungerollt, sonst mit der Beschriftung gleich unter dem Titel. Das iPhone rollt kurz danach selbst noch, deshalb zweimal. */
+let tGr = 0, blickUhr;
+function blick(neu){ clearTimeout(blickUhr); richte(neu); blickUhr = setTimeout(() => richte(neu), 350); }
+function richte(neu){
+  const f = document.activeElement, d = f && f.closest('.blatt');
+  if(!d || !document.documentElement.classList.contains('tast') || !f.matches('.feld,.tM input,.mix') || f.closest('.sKopf')) return;
+  const fest = e => e && getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0;
+  const r = d.getBoundingClientRect(), kopf = fest(d.querySelector('.bk')), platz = d.clientHeight - fest(d.querySelector('.fuss'));
+  const l = f.labels && f.labels[0], m = f.closest('.mitE,.grp') || f, n = f.id === 'fM' ? $('chips') : m.nextElementSibling, y = e => e.getBoundingClientRect();
+  const a = Math.min(y(f).top, l && l.offsetHeight ? y(l).top : 1e9) - r.top - 4;
+  const b = Math.max(y(f).bottom, n && !n.hidden && n.matches('.fehl,#chips') ? y(n).bottom : 0) - r.top + 4;
+  if(!neu && a >= kopf && b <= platz) return;
+  d.scrollTop += b + d.scrollTop <= platz ? -d.scrollTop : f.matches('.mix') ? b - platz : a - kopf;
+}
+document.addEventListener('focusin', () => blick());
+document.addEventListener('touchstart', () => clearTimeout(blickUhr), {passive: true});
+
 if(vv){ vv.addEventListener('resize', tastatur); vv.addEventListener('scroll', tastatur); }
 addEventListener('resize', tastatur); tastatur();
 
 /* ---------- Mengenblatt ---------- */
-/* X = {art:'neu'|'hand'|'edit', p:Produkt, frei:bool (Name/kcal offen), datum, id, w: womit gemischt ('' = offen), wSelbst: selbst angetippt} */
+/* X = {art:'neu'|'hand'|'edit', p:Produkt, frei:bool (Name/kcal offen), datum, id, w: womit gemischt ('' = offen), wSelbst: selbst angetippt,
+   stueck: {n, wort} des Eintrags, st: {g, wort} oder null (kein Stückgewicht), inSt: Feld zählt gerade Stück} */
 let X = null;
 const ew = p => p.nw ? p.nw.eiweiss : null;   /* Eiweiß je 100 oder null */
 function blatt(x){
-  X = x; const p = x.p; x.w = ''; x.wSelbst = false; x.wFuer = null;
+  X = x; const p = x.p; x.w = ''; x.wSelbst = false; x.wFuer = null; x.st = null; x.stFuer = null; x.inSt = false; x.vor = null;
   $('bT').textContent = x.titel || p.name;
   $('bF').reset();
   $('fN').value = p.name || ''; $('fK').value = eing(p.kcal100); $('fP').value = eing(ew(p)); $('fM').value = eing(x.menge);
   document.querySelector('[name=eh][value=' + (p.einheit === 'ml' ? 'ml' : 'g') + ']').checked = true;
   $('fEB').hidden = x.art === 'edit';
+  if(x.stueck && x.menge){ x.st = {g: x.menge / x.stueck.n, wort: x.stueck.wort}; x.inSt = true; x.stFuer = stName(); $('fM').value = eing(x.stueck.n); }
   $('bH').hidden = !x.hinweis; $('bHT').textContent = x.hinweis || ''; $('bNochmal').hidden = !x.nochmal;
   $('bDel').hidden = x.art !== 'edit'; $('bSuch').hidden = !x.suche;
   $('bOk').textContent = x.art === 'edit' ? 'Speichern' : tag === heute ? 'Hinzufügen' : 'Zu ' + (tagName(tag) === 'Gestern' ? 'gestern' : alsDatum(tag).toLocaleDateString('de-DE', {weekday: 'short', day: 'numeric', month: 'long'})) + ' hinzufügen';
   $('bTel').hidden = x.art !== 'hand';
   const zl = x.art === 'hand' ? D.zuletzt(6) : [];
   $('bZ').hidden = !zl.length;
-  $('bZL').replaceChildren(...zl.map(q => zeile(q.name, (q.marke ? q.marke + ' · ' : '') + (q.kcal100 == null ? '' : zahl(q.kcal100) + ' kcal je 100 ' + q.einheit + ewT(ew(q))), el('span', 'zK num', zahl(q.menge) + ' ' + q.einheit),
-    () => neu(q, {menge: q.menge}))));
+  $('bZL').replaceChildren(...zl.map(q => zeile(q.name, (q.marke ? q.marke + ' · ' : '') + (q.kcal100 == null ? '' : zahl(q.kcal100) + ' kcal je 100 ' + q.einheit + ewT(ew(q))), el('span', 'zK num', q.stueck ? D.stueckText(q.stueck.n, q.stueck.wort) : zahl(q.menge) + ' ' + q.einheit),
+    () => neu(q, {menge: q.menge, stueck: q.stueck}))));
   fehler(''); frei(x.frei);
   if(!$('blatt').open) $('blatt').showModal();
   $('blatt').scrollTop = 0;
@@ -624,6 +765,25 @@ function frei(an){
   $('bU').textContent = an ? (p.code ? 'Nummer ' + p.code : '') : [p.quelle === 'grund' ? 'Richtwert' : p.marke, zahl(p.kcal100) + ' kcal je 100 ' + p.einheit].filter(Boolean).join(' · ');
   $('bU').hidden = !$('bU').textContent; rechne();
 }
+/* Eier, Obst, Brötchen …: Anzahl statt Gramm. Gespeichert werden immer Gramm, die Stückzahl steht nur dabei. */
+const stName = () => einh() + (X.frei ? $('fN').value.trim() : X.p.name);
+function stueckPruefen(){
+  const n = stName(); if(n === X.stFuer) return; X.stFuer = n;
+  const st = D.stueck(Object.assign({}, X.p, {name: n.replace(/^(ml|g)/, ''), einheit: einh()})), leer = !$('fM').value.trim();
+  if(X.inSt && !st && !leer){ const m = gramm(); $('fM').value = m ? eing(m) : ''; }   /* Name geändert, kein Stückgewicht mehr: in Gramm weiter */
+  X.vor = null; X.st = st; X.inSt = !!st && (X.inSt || (leer && !X.nurG));
+}
+/* Feld → Gramm (bzw. ml) */
+function gramm(){ const n = lies($('fM').value); return n == null || !X.inSt ? n : Math.round(n * X.st.g * 100) / 100; }
+/* „110“ im Stückfeld meint fast immer Gramm */
+const zuViel = (n, m) => m > 10000 || (n > 30 && m > 1500);
+document.querySelectorAll('[name=st]').forEach(r => r.onchange = () => {
+  const an = r.value === 'st'; if(an === X.inSt) return;   /* r.checked zählt hier nicht: rechne() hat beim input-Ereignis davor schon den alten Stand gezeigt */
+  const alt = $('fM').value, m = gramm(), zur = X.vor && X.vor.danach === alt ? X.vor.davor : null;   /* hin und zurück ohne Eingabe: alter Wert */
+  X.inSt = an; X.nurG = !an;
+  $('fM').value = zur != null ? zur : !m ? '' : an ? eing(Math.max(.5, Math.round(m / X.st.g * 2) / 2)) : zuViel(lies(alt), m) ? alt : eing(m);
+  X.vor = {davor: alt, danach: $('fM').value}; fehler(''); rechne();
+});
 /* Pulver zum Anrühren: eine Frage, die letzte Antwort zum Produkt ist vorausgewählt */
 const MIX = [['wasser', 'Wasser'], ['milch15', 'Milch 1,5 %'], ['vollmilch', 'Vollmilch'], ['hafer', 'Haferdrink'], ['nichts', 'Nichts']];
 $('bMC').replaceChildren(...MIX.map(([w, t]) => {
@@ -659,9 +819,13 @@ const ew100 = () => X.frei ? lies($('fP').value) : ew(X.p);
 let chipsFuer = '';
 const summeMit = (m, k, g) => (m * k + g.ml * g.p.kcal100) / 100;
 function rechne(){
-  const e = einh(), m = lies($('fM').value), k = kc100(), pulver = mischen(), g = dazu(), gl = g ? g.ml : 0;   /* gl: ml Getränk, null = ungültig */
+  stueckPruefen();
+  const e = einh(), n = lies($('fM').value), m = gramm(), k = kc100(), pulver = mischen(), g = dazu(), gl = g ? g.ml : 0;   /* gl: ml Getränk, null = ungültig */
+  const st = X.st, inSt = X.inSt; $('fSt').hidden = !st; $('mZ').classList.toggle('mitSt', !!st); $('fStT').hidden = !inSt;
+  if(st){ $('fStW').textContent = D.stueckText(2, st.wort).slice(2); document.querySelector('[name=st][value=' + (inSt ? 'st' : 'g') + ']').checked = true; }
+  if(inSt) $('fStT').textContent = D.stueckText(m > 0 && m <= 10000 ? n : 1, st.wort) + ' ≈ ' + zahl(m > 0 && m <= 10000 ? m : st.g) + ' g';
   document.querySelectorAll('.eh').forEach(x => x.textContent = e);
-  $('fM').setAttribute('aria-label', 'Menge in ' + (e === 'ml' ? 'Milliliter' : 'Gramm'));
+  $('fM').setAttribute('aria-label', inSt ? 'Anzahl ' + $('fStW').textContent : 'Menge in ' + (e === 'ml' ? 'Milliliter' : 'Gramm'));
   $('bK').textContent = m != null && m <= 10000 && k != null && k <= 900 && gl != null ? ganz(g ? summeMit(m, k, g) : D.kcal(m, k)) : '–';
   $('kHin').hidden = !(X.frei && k > 900);
   /* Nährwerte der Menge; bei selbst geänderten kcal passen sie nicht mehr */
@@ -671,22 +835,25 @@ function rechne(){
   $('bN').hidden = !nw || NWT.every(([s]) => s === 'eiweiss' || nw[s] == null) || e1 !== nw.eiweiss || k !== X.p.kcal100 || e !== X.p.einheit || gl == null || (!!g && !mOk);
   if(nw) $('bN').replaceChildren(el('dt', 'kopfz', 'Nährwerte in ' + (mOk ? zahl(m) : '100') + ' ' + e + (g && gl ? ' + ' + zahl(gl) + ' ml' : '')), ...NWT.flatMap(([s, t]) =>
     nw[s] == null ? [] : [el('dt', '', t), el('dd', '', (nw[s] * f + (g ? g.p.nw[s] * gl / 100 : 0)).toLocaleString('de-DE', {maximumFractionDigits: s === 'salz' ? 2 : 1}) + ' g')]));
-  const po = X.p.portion > 0 ? X.p.portion : null, key = po + e + pulver;
+  const po = X.p.portion > 0 && !inSt ? X.p.portion : null, key = po + e + pulver + (inSt ? st.g + st.wort : '');
   if(key !== chipsFuer || !$('chips').children.length){
     chipsFuer = key;
-    $('chips').replaceChildren(...[...(po ? [po] : []), ...(pulver ? [50, 100] : [50, 100, 200, 250]).filter(n => n !== po)].map((n, i) => {
-      const b = el('button', 'num', (po && !i ? 'Portion ' : '') + zahl(n) + ' ' + e); b.type = 'button'; b.dataset.m = n;
+    const wahl = inSt ? (st.g >= 100 ? [.5, 1, 2, 3] : st.g <= 20 && st.wort === 'Stück' ? [1, 3, 5, 10] : [1, 2, 3, 4]) : pulver ? [50, 100] : [50, 100, 200, 250];
+    $('chips').replaceChildren(...[...(po ? [po] : []), ...wahl.filter(n => n !== po)].map((n, i) => {
+      const b = el('button', 'num', inSt ? (n === .5 ? '½' : n) : (po && !i ? 'Portion ' : '') + zahl(n) + ' ' + e); b.type = 'button'; b.dataset.m = n;
+      if(inSt) b.setAttribute('aria-label', D.stueckText(n, st.wort));
       b.onclick = () => { $('fM').value = eing(n); fehler(''); rechne(); }; return b;
     }));
   }
-  for(const b of $('chips').children) b.setAttribute('aria-pressed', m != null && Math.abs(Number(b.dataset.m) - m) < .005);
+  for(const b of $('chips').children) b.setAttribute('aria-pressed', n != null && Math.abs(Number(b.dataset.m) - n) < .005);
 }
 function fehler(t, feld){
   $('bFehl').hidden = !t; $('bFehl').textContent = t;
   for(const f of ['fN', 'fK', 'fP', 'fM', 'fL']) f === feld ? $(f).setAttribute('aria-invalid', 'true') : $(f).removeAttribute('aria-invalid');
   /* Meldung direkt unter das Feld – weiter unten läge sie hinter der Tastatur */
   if(feld === 'bM'){ $('bM').after($('bFehl')); $('bM').focus(); }
-  else if(feld){ $(feld).closest(feld === 'fL' ? '.grp' : '.grp, .mitE').after($('bFehl')); $(feld).focus(); } else $('bOk').before($('bFehl'));
+  else if(feld){ $(feld).closest(feld === 'fL' ? '.grp' : feld === 'fM' ? '.mengeZ' : '.grp, .mitE').after($('bFehl')); $(feld).focus(); } else $('bOk').before($('bFehl'));
+  if(t) blick();
 }
 $('bF').addEventListener('input', () => { if(!$('bFehl').hidden) fehler(''); rechne(); });
 $('fK').addEventListener('blur', () => { if($('blatt').open) rechne(); });
@@ -694,13 +861,14 @@ $('bAend').onclick = () => { frei(true); $('fK').focus(); $('fK').select(); };
 $('bNochmal').onclick = () => { const c = X.p.code; $('blatt').close(); scanAuf(c); };
 $('bF').onsubmit = ev => {
   ev.preventDefault(); if(!$('blatt').open) return;
-  const p = X.p, name = X.frei ? $('fN').value.trim() : p.name, k = kc100(), m = lies($('fM').value), e = einh();
+  const p = X.p, name = X.frei ? $('fN').value.trim() : p.name, k = kc100(), m = (stueckPruefen(), gramm()), e = einh(), st = X.inSt ? {n: lies($('fM').value), wort: X.st.wort} : null;
   if(!name) return fehler('Wie heißt das Lebensmittel?', 'fN');
   if(k == null) return fehler('Bitte die kcal je 100 ' + e + ' eintragen – steht auf der Packung.', 'fK');
   if(k > 900) { fehler(''); $('fK').focus(); return; }   /* Hinweis kHin steht schon da */
   const ei = ew100();
   if(X.frei && $('fP').value.trim() && !(ei <= 100 && ei != null)) return fehler('Bitte das Eiweiß in g je 100 ' + e + ' eintragen (höchstens 100) oder frei lassen.', 'fP');
-  if(!m) return fehler('Wie viel war es? Bitte eine Menge eintragen.', 'fM');
+  if(!m) return fehler(st ? 'Wie viele ' + $('fStW').textContent + ' waren es? Bitte eine Anzahl eintragen, zum Beispiel 1 oder 0,5.' : 'Wie viel war es? Bitte eine Menge eintragen.', 'fM');
+  if(st && zuViel(st.n, m)) return fehler('Bitte die Anzahl prüfen: ' + D.stueckText(st.n, st.wort) + ' wären ' + ganz(m) + ' g. Meinst du Gramm, dann tipp rechts auf „g“.', 'fM');
   if(m > 10000) return fehler('Bitte die Menge prüfen – höchstens 10.000 ' + e + '.', 'fM');
   rechne(); const g = dazu(), mix = !$('bM').hidden;
   if(mix && !X.w) return fehler('Womit hast du es gemischt? Tipp es bitte an – auch „Nichts“ geht.', 'bM');
@@ -710,12 +878,12 @@ $('bF').onsubmit = ev => {
   const weg = () => neue.splice(0).forEach(x => D.loeschen(dat, x.id));
   const ok = sicher(() => {
     const anders = X.frei && (name !== p.name || k !== p.kcal100 || e !== p.einheit || ei !== ew(p));
-    if(X.art === 'edit') return D.aendern(dat, X.id, X.frei ? {menge: m, name, kcal100: k, ew100: ei} : {menge: m});
+    if(X.art === 'edit') return D.aendern(dat, X.id, Object.assign({menge: m, stueck: st}, X.frei ? {name, kcal100: k, ew100: ei} : null));
     if(p.code && anders) D.merken({code: p.code, name, marke: p.marke || '', kcal100: k, einheit: e, portion: e === p.einheit ? p.portion || null : null,
       nw: Object.assign({}, k === p.kcal100 && e === p.einheit ? p.nw : null, {eiweiss: ei}), quelle: 'eigen'});
     /* Pulver und Getränk: alles oder nichts */
     try {
-      neue.push(D.hinzu(dat, {code: p.code || null, name, menge: m, einheit: e, kcal100: k, ew100: ei}));
+      neue.push(D.hinzu(dat, {code: p.code || null, name, menge: m, einheit: e, kcal100: k, ew100: ei, stueck: st}));
       if(g) neue.push(D.hinzu(dat, {code: null, name: mixName(), menge: g.ml, einheit: g.p.einheit, kcal100: g.p.kcal100, ew100: ew(g.p)}));
     } catch(x){ weg(); throw x; }
     if(mix) D.mixMerken({code: p.code, name}, X.w, g && g.ml);
@@ -728,13 +896,18 @@ $('bF').onsubmit = ev => {
   melde(X.art === 'edit' ? 'Geändert' : ganz(D.kcal(m, k)) + ' kcal hinzugefügt');
 };
 $('bDel').onclick = () => {
-  const dat = X.datum, id = X.id, w = sicher(() => D.loeschen(dat, id), fehler); if(!w) return;
-  $('blatt').close(); zeige();
+  if(loesche(X.datum, X.id, fehler)) $('blatt').close();
+};
+/* auch fürs Wischen in der Tagesliste; false = nicht gespeichert, es ist noch alles da */
+function loesche(dat, id, aus){
+  const w = sicher(() => D.loeschen(dat, id), aus); if(!w) return false;
+  zeige();
   if(!w[0]) melde('Diesen Eintrag gibt es nicht mehr.');
   else melde('„' + w[0].name + '“ gelöscht', () => { if(sicher(() => D.zurueck(dat, w[0]))) zeige(); });
-};
+  return true;
+}
 const neu = (p, o) => blatt(Object.assign({art: 'neu', p, frei: p.kcal100 == null}, o));
-const aendern = (datum, e) => blatt({art: 'edit', p: {code: e.code, name: e.name, marke: '', kcal100: e.kcal100, einheit: e.einheit, portion: null, nw: {eiweiss: e.ew100}}, menge: e.menge, datum, id: e.id, frei: false});
+const aendern = (datum, e) => blatt({art: 'edit', p: {code: e.code, name: e.name, marke: '', kcal100: e.kcal100, einheit: e.einheit, portion: null, nw: {eiweiss: e.ew100}}, menge: e.menge, stueck: e.stueck, datum, id: e.id, frei: false});
 const vonHand = name => { pruefTag(); blatt({art: 'hand', titel: 'Von Hand eintragen', p: {code: null, name: name || '', marke: '', kcal100: null, einheit: 'g', portion: null}, frei: true}); };
 $('handB').onclick = () => vonHand();
 
@@ -774,7 +947,7 @@ function suchLauf(sofort){
   suText = t; clearTimeout(suUhr); if(suAb){ suAb.abort(); suAb = null; }
   $('suche').scrollTop = 0; suS('');
   const zl = t ? [] : D.zuletzt(12).filter(p => p.kcal100 != null);
-  suGruppe($('suZ'), 'Zuletzt', zl, 12, p => suNimm(p, {menge: p.menge}));
+  suGruppe($('suZ'), 'Zuletzt', zl, 12, p => suNimm(p, {menge: p.menge, stueck: p.stueck}));
   const l = D.sucheLokal(t), tl = window.TELLER ? TELLER.schaetzen(t, 1).teile : [];
   $('suT2').replaceChildren();
   if(tl.length > 1){ const b = el('button', 'ganz', 'Als ganzen Teller schätzen'); b.type = 'button'; b.onclick = () => { $('suche').close(); tellerAuf(t); }; $('suT2').append(b); }
