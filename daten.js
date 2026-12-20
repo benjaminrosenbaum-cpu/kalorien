@@ -6,9 +6,10 @@ window.DATEN = (function () {
 
   const V = 1, VOR = 'kal_v1_';
   const K_MONAT = VOR + 'monat_';      /* je Monat ein Schlüssel: kal_v1_monat_2026-12 */
-  const K_EIGEN = VOR + 'eigen', K_ZIEL = VOR + 'ziel', K_CACHE = VOR + 'cache', K_DEFEKT = VOR + 'defekt_';
+  const K_EIGEN = VOR + 'eigen', K_ZIEL = VOR + 'ziel', K_PROFIL = VOR + 'profil', K_CACHE = VOR + 'cache', K_DEFEKT = VOR + 'defekt_';
   const KENNUNG = 'kalorienzaehler-sicherung';
   const URL_OFF = 'https://world.openfoodfacts.org/api/v2/product/';
+  const URL_SUCHE = 'https://search.openfoodfacts.org/search';
   const FELDER = 'code,product_name_de,product_name,generic_name_de,brands,nutriments,serving_quantity,serving_size,product_quantity_unit,quantity';
   const ZEITLIMIT = 8000, CACHE_MAX = 500, TAG_MS = 864e5;
   const MENGE_MAX = 10000, KCAL_MAX = 900;
@@ -155,13 +156,21 @@ window.DATEN = (function () {
     if (e.code != null && !code) return null;
     return { id: e.id, code, name: text(e.name, 120) || 'Ohne Namen', menge: e.menge, einheit: e.einheit, kcal100: e.kcal100, kcal: rund(roh(e)), zeit: e.zeit };
   }
+  /* Nährwerte je 100 g/ml in Gramm: {fett, kh, zucker, eiweiss, salz}, Unbekanntes null; gar nichts bekannt → null */
+  const NW = ['fett', 'kh', 'zucker', 'eiweiss', 'salz'];
+  function nwOk(n) {
+    if (!istObj(n)) return null;
+    const o = {};
+    for (const k of NW) o[k] = typeof n[k] === 'number' && n[k] >= 0 && n[k] <= 100 ? Math.round(n[k] * 100) / 100 : null;
+    return NW.some(k => o[k] !== null) ? o : null;
+  }
   function produktOk(p) {
     if (!istObj(p)) return null;
     const code = p.code == null ? null : norm(p.code), name = text(p.name, 120);
     if ((p.code != null && !code) || !name) return null;
     if (p.kcal100 !== null && !kcalOk(p.kcal100)) return null;
     return { code, name, marke: text(p.marke, 60), kcal100: p.kcal100, einheit: p.einheit === 'ml' ? 'ml' : 'g',
-      portion: typeof p.portion === 'number' && p.portion >= 1 && p.portion <= 2000 ? p.portion : null, quelle: p.quelle === 'online' ? 'online' : 'eigen' };
+      portion: typeof p.portion === 'number' && p.portion >= 1 && p.portion <= 2000 ? p.portion : null, nw: nwOk(p.nw), quelle: p.quelle === 'online' ? 'online' : 'eigen' };
   }
 
   /* Monat 'JJJJ-MM' → {tage: {datum: [Eintrag]}, defekt, neuer} */
@@ -255,6 +264,7 @@ window.DATEN = (function () {
       marke: textOff(typeof p.brands === 'string' ? p.brands.split(',')[0] : '', 40),
       kcal100: k, einheit,
       portion: por !== null && por >= 1 && por <= 2000 && (!ps || ps === einheit) ? por : null,
+      nw: nwOk({ fett: zahlOff(n.fat_100g), kh: zahlOff(n.carbohydrates_100g), zucker: zahlOff(n.sugars_100g), eiweiss: zahlOff(n.proteins_100g), salz: zahlOff(n.salt_100g) }),
       quelle: 'online'
     };
   }
@@ -336,11 +346,134 @@ window.DATEN = (function () {
       code, name, marke: text(w('marke'), 60), kcal100: k == null || k === '' ? null : kcalLesen(k),
       einheit: w('einheit') === 'ml' ? 'ml' : 'g', portion: po >= 1 && po <= 2000 ? po : null, quelle: 'eigen'
     };
+    neu.nw = neu.kcal100 === alt.kcal100 && neu.einheit === alt.einheit ? nwOk(alt.nw) : null;      /* eigene kcal: alte Nährwerte passen nicht mehr */
     st.m.set(eigenKey(neu), neu);
     eigeneSchreiben(st);
     melden('produkt');
     return Object.assign({}, neu);
   }
+
+  /* ---------- Suche nach Namen ---------- */
+
+  /* zum Vergleichen: klein, ohne Akzente und Umlautpunkte, ß = ss */
+  const falt = s => String(s).toLowerCase().replace(/ß/g, 'ss').replace(/['’`´]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const worte = s => falt(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  /* eingebaute Grundlebensmittel (grundlebensmittel.js), beim ersten Gebrauch aufbereitet */
+  let grundL = null;
+  function grund() {
+    if (grundL) return grundL;
+    return grundL = (Array.isArray(window.GRUND) ? window.GRUND : []).map(([name, syn, kcal100, fett, kh, zucker, eiweiss, salz, ml]) => ({
+      p: { code: null, name, marke: '', kcal100, einheit: ml ? 'ml' : 'g', portion: null, nw: nwOk({ fett, kh, zucker, eiweiss, salz }), quelle: 'grund' },
+      n: worte(name), s: worte(syn)
+    }));
+  }
+
+  /* ein Suchwort gegen einen Namen (n) und seine weiteren Suchwörter (s); 0 = passt nicht */
+  function wort(w, n, s) {
+    let b = 0;
+    n.forEach((x, i) => {
+      const v = x === w ? 10 : x.startsWith(w) ? 6 + 2 * w.length / x.length : w.length > 2 && x.endsWith(w) ? 5 : w.length > 2 && x.includes(w) ? 2 : 0;
+      if (v) b = Math.max(b, v + (i === 0 ? 4 : i === 1 ? 1 : 0));
+    });
+    for (const x of s) b = Math.max(b, x === w ? (s.length <= 4 ? 14 : 6) : x.startsWith(w) ? 5 : w.length > 2 && x.includes(w) ? 1.5 : 0);
+    return b;
+  }
+  /* Wie gut passen die Suchwörter? 0 = gar nicht; jedes Wort muss vorkommen, auch als Mehrzahl („Möhren“) oder zusammengesetzt („Hähnchenbrust“) */
+  function punkte(q, n, s) {
+    let sum = 0;
+    for (const w of q) {
+      let b = wort(w, n, s);
+      const st = w.replace(/(en|er|n|e|s)$/, '');
+      if (st !== w && st.length > 3) b = Math.max(b, wort(st, n, s) - 1);
+      if (b < 5) for (let i = 4; i <= w.length - 4; i++) {
+        const x = w.slice(0, i), y = w.slice(i);
+        if ((n.includes(x) || s.includes(x)) && n.some(z => z.startsWith(y))) { b = 9; break; }
+      }
+      if (b <= 0) return 0;
+      sum += b;
+    }
+    const ersatz = /^(vegan|vegetarisch)/;
+    return Math.max(.01, sum / q.length - Math.min(n.length, 12) * .12 + (n.length <= 5 && (n.includes('roh') || n.includes('natur')) ? .5 : 0)
+      - (n.some(x => ersatz.test(x)) && !q.some(x => ersatz.test(x)) ? 3 : 0));
+  }
+  const ordnen = l => l.filter(x => x.z > 0).sort((a, b) => b.z - a.z || a.p.name.length - b.p.name.length || a.p.name.localeCompare(b.p.name, 'de')).map(x => Object.assign({}, x.p));
+
+  /* sofort, ohne Internet → {eigene: [Produkt], grund: [Produkt]} */
+  function sucheLokal(txt) {
+    const q = worte(txt).slice(0, 8);
+    if (!q.length) return { eigene: [], grund: [] };
+    return {
+      eigene: ordnen(Array.from(eigene().m.values(), p => ({ p, z: punkte(q, worte(p.name), worte(p.marke)) }))),
+      grund: ordnen(grund().map(g => ({ p: g.p, z: punkte(q, g.n, g.s) })))
+    };
+  }
+
+  /* Passen kcal und Nährwerte zusammen? Fängt Tippfehler und vertauschte kJ ab. Alkohol liefert Energie ohne Nährwert → nicht prüfbar. */
+  function unstimmig(p, n) {
+    const w = p.nw;
+    if (!w || w.fett === null || w.kh === null || w.eiweiss === null || zahlOff(n.alcohol_100g) > 0) return false;
+    const soll = w.fett * 9 + w.kh * 4 + w.eiweiss * 4 + (zahlOff(n.fiber_100g) || 0) * 2 - (zahlOff(n.polyols_100g) || 0) * 1.6;
+    /* viel KH, kein Zucker, weniger kcal: Süßungsmittel wie Xylit, stehen meist nicht extra in den Daten */
+    if (w.zucker !== null && w.zucker <= 1 && w.kh >= 40 && p.kcal100 < soll && p.kcal100 >= w.fett * 9 + w.eiweiss * 4 + w.kh * 1.9) return false;
+    return w.fett + w.kh + w.eiweiss > 105 || Math.abs(soll - p.kcal100) > 5 + .17 * Math.max(soll, p.kcal100);
+  }
+  /* Marken kommen hier als Liste „xx:golden-toast“ */
+  function markeAus(b) {
+    const l = (Array.isArray(b) ? b : typeof b === 'string' ? b.split(',') : []).filter(x => typeof x === 'string').map(x => x.replace(/^[a-z]{2}:/, '').trim()).filter(Boolean);
+    const m = l.find(x => /[A-ZÄÖÜ]/.test(x)) || (l[0] || '').replace(/(^|[\s-])(\p{L})/gu, (g, a, c) => a + c.toUpperCase());
+    return { marke: m.replace(/,/g, ' '), alle: l.map(x => worte(x).join('')) };
+  }
+
+  /* Markenprodukte bei Open Food Facts → Promise<[Produkt & {unsicher}]>, nur solche mit kcal. signal bricht ab. */
+  async function sucheOnline(txt, signal) {
+    let q = String(txt).slice(0, 100).toLowerCase().replace(/['’`´]/g, '').normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (q.some(w => w.length > 1)) q = q.filter(w => w.length > 1);
+    q = q.slice(0, 6);
+    if (!q.length) return [];
+    const letztes = q[q.length - 1];
+    const suchtext = q.slice(0, -1).concat('(' + letztes + ' OR ' + letztes + '*)').join(' ') + ' nutriments.energy-kcal_100g:[0 TO 900]';
+    const ac = new AbortController(), ab = () => ac.abort();
+    if (signal) { if (signal.aborted) ab(); else signal.addEventListener('abort', ab); }
+    let zuLang = false;
+    const uhr = setTimeout(() => { zuLang = true; ab(); }, ZEITLIMIT);
+    const holen = async land => {
+      const u = new URLSearchParams({ q: suchtext + land, langs: 'de', page_size: '60', sort_by: '-unique_scans_n',
+        fields: 'code,product_name_de,product_name,brands,nutriments,serving_quantity,serving_size,product_quantity_unit,quantity,unique_scans_n' });
+      let r, d;
+      try { r = await fetch(URL_SUCHE + '?' + u, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac.signal }); }
+      catch (e) { throw fehler('offline', zuLang ? 'Keine Antwort nach 8 Sekunden.' : 'Keine Verbindung zum Internet.'); }
+      if (r.status === 429) throw fehler('server', 'Zu viele Abfragen. Bitte kurz warten.');
+      if (!r.ok) throw fehler('server', 'Die Produktdatenbank ist gerade gestört.');
+      try { d = await r.json(); } catch (e) { d = null; }
+      if (!istObj(d) || !Array.isArray(d.hits)) throw fehler('server', 'Die Produktdatenbank hat unverständlich geantwortet.');
+      return d.hits;
+    };
+    let hits;
+    try {
+      hits = await holen(' countries:"en:germany"');
+      if (!hits.length) hits = await holen('');      /* in Deutschland nichts: überall suchen */
+    } finally { clearTimeout(uhr); if (signal) signal.removeEventListener('abort', ab); }
+
+    const eig = eigene().m, qf = worte(q.join(' ')), l = [];
+    for (const h of hits) {
+      if (!istObj(h)) continue;
+      const code = norm(h.code);
+      if (!code || eig.has(code)) continue;      /* eigene stehen schon in sucheLokal */
+      const m = markeAus(h.brands), p = ausOff(code, Object.assign({}, h, { brands: m.marke }));
+      if (p.kcal100 === null || p.name === 'Produkt ohne Namen') continue;
+      p.unsicher = unstimmig(p, istObj(h.nutriments) ? h.nutriments : {});
+      const n = worte(p.name), gescannt = Math.max(0, zahlOff(h.unique_scans_n) || 0);
+      const z = punkte(qf, n, m.alle.concat(worte(p.marke), worte(textOff(h.product_name, 80)))) || .1;
+      /* dasselbe Produkt in anderer Packungsgröße nur einmal */
+      const gleich = l.find(x => x.nk === n.join(' ') && Math.abs(x.p.kcal100 - p.kcal100) <= 2 && (!m.alle.length || !x.m.length || m.alle.some(a => x.m.includes(a))));
+      if (gleich) continue;
+      l.push({ p, nk: n.join(' '), m: m.alle, z: z + Math.log10(1 + gescannt) * 1.5 - (p.unsicher ? 8 : 0) });
+    }
+    return l.sort((a, b) => b.z - a.z).map(x => x.p);
+  }
+  /* gewähltes Markenprodukt merken, damit „Zuletzt“ Marke und Nährwerte kennt */
+  function gewaehlt(p) { const q = produktOk(p); if (q && q.code && q.quelle === 'online') cacheSetzen(q); }
 
   /* ---------- Tagebuch ---------- */
 
@@ -419,10 +552,10 @@ window.DATEN = (function () {
       const k = eigenKey(e);
       if (da.has(k)) continue;
       da.add(k);
-      const p = eig.get(k), c = p || (e.code && (cache.get(e.code) || {}).p) || {};
+      const p = eig.get(k), c = p || (e.code && (cache.get(e.code) || {}).p) || (!e.code && grund().find(g => g.p.name === e.name) || {}).p || {};
       const gilt = p && p.kcal100 !== null ? p : e;      /* eigenes Produkt gilt, sonst was zuletzt eingetragen wurde */
       l.push({ code: e.code, name: gilt.name, marke: c.marke || '', kcal100: gilt.kcal100, einheit: gilt.einheit,
-        portion: c.einheit === gilt.einheit ? c.portion : null, quelle: p || !e.code ? 'eigen' : 'online', menge: e.menge });
+        portion: c.einheit === gilt.einheit ? c.portion : null, nw: c.einheit === gilt.einheit && c.kcal100 === gilt.kcal100 ? c.nw || null : null, quelle: p || !e.code ? 'eigen' : 'online', menge: e.menge });
     }
     return l;
   }
@@ -442,15 +575,76 @@ window.DATEN = (function () {
     return z;
   }
 
+  /* ---------- Kalorienbedarf ---------- */
+
+  /* Grundumsatz nach Mifflin-St Jeor (1990); Aktivität = PAL-Werte der DGE, jeweils unteres Ende der Stufe */
+  const PAL = { 1: 1.4, 2: 1.6, 3: 1.8, 4: 2.0 };
+  const BMI_MIN = 18.5, AB_MIN = 1200;
+  const eins = x => Math.round(x * 10) / 10;
+
+  /* prüft gespeicherte oder eingelesene Angaben; ungültig → null */
+  function profilOk(p) {
+    const in_ = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
+    if (!istObj(p) || (p.geschlecht !== 'w' && p.geschlecht !== 'm') || !Number.isInteger(p.alter) || !in_(p.alter, 18, 110)) return null;
+    if (!in_(p.groesse, 120, 230) || !in_(p.gewicht, 30, 300) || ![1, 2, 3, 4].includes(p.aktivitaet) || !['halten', 'ab', 'zu'].includes(p.ziel)) return null;
+    return { geschlecht: p.geschlecht, alter: p.alter, groesse: eins(p.groesse), gewicht: eins(p.gewicht), aktivitaet: p.aktivitaet, ziel: p.ziel };
+  }
+  /* Eingabe des Nutzers (Texte mit Komma erlaubt) → geprüfte Angaben; sonst Fehler mit .feld, unter 18 zusätzlich .minder */
+  function profilLesen(o) {
+    const nein = (feld, t, mehr) => Object.assign(fehler('eingabe', t), { feld }, mehr);
+    if (!istObj(o)) throw nein('geschlecht', 'Keine Angaben.');
+    if (o.geschlecht !== 'w' && o.geschlecht !== 'm') throw nein('geschlecht', 'Bitte Frau oder Mann wählen – die Formel braucht das.');
+    const z = (x, e) => zahl(typeof x === 'string' ? x.trim().replace(e, '') : x);
+    const alter = z(o.alter, /jahre?$/i);
+    if (Number.isInteger(alter) && alter > 0 && alter < 18) throw nein('alter', 'Unter 18 passt diese Berechnung nicht, weil der Körper noch wächst. Frag dazu am besten deine Kinder- oder Hausarztpraxis.', { minder: true });
+    if (!Number.isInteger(alter) || alter < 18 || alter > 110) throw nein('alter', 'Bitte das Alter in ganzen Jahren eintragen (18 bis 110).');
+    const groesse = eins(z(o.groesse, /cm$/i)), gewicht = eins(z(o.gewicht, /kg$/i));
+    if (!(groesse >= 120 && groesse <= 230)) throw nein('groesse', 'Bitte die Größe in cm eintragen, zum Beispiel 172.');
+    if (!(gewicht >= 30 && gewicht <= 300)) throw nein('gewicht', 'Bitte das Gewicht in kg eintragen, zum Beispiel 72,5.');
+    const aktivitaet = Number(o.aktivitaet);
+    if (!PAL[aktivitaet]) throw nein('aktivitaet', 'Bitte deinen Alltag auswählen.');
+    if (!['halten', 'ab', 'zu'].includes(o.ziel)) throw nein('ziel', 'Bitte ein Ziel auswählen.');
+    return { geschlecht: o.geschlecht, alter, groesse, gewicht, aktivitaet, ziel: o.ziel };
+  }
+  /* → {grundumsatz, tagesbedarf, vorschlag (kcal, auf 10 gerundet), ziel (wirklich gerechnet), abOk}; Schätzung, keine ärztliche Beratung */
+  function bedarf(o) {
+    const p = profilLesen(o), abOk = p.gewicht / Math.pow(p.groesse / 100, 2) >= BMI_MIN;
+    const g = 10 * p.gewicht + 6.25 * p.groesse - 5 * p.alter + (p.geschlecht === 'm' ? 5 : -161), t = g * PAL[p.aktivitaet];
+    const ziel = p.ziel === 'ab' && !abOk ? 'halten' : p.ziel;      /* Untergewicht: nie ein Defizit */
+    let v = t;
+    if (ziel === 'ab') v = Math.max(t - Math.min(t * .15, 500), Math.min(AB_MIN, t));
+    if (ziel === 'zu') v = t + Math.min(t * .1, 300);
+    const zehn = x => rund(x / 10) * 10;
+    return { grundumsatz: zehn(g), tagesbedarf: zehn(t), vorschlag: Math.max(zehn(v), Math.ceil(g / 10) * 10), ziel, abOk };
+  }
+  function profil() { const st = lesen(K_PROFIL); return st.d ? profilOk(st.d.profil) : null; }
+  /* null löscht die Angaben samt beiseitegelegter Reste; das Tagesziel bleibt */
+  function setzeProfil(o) {
+    let p = null;
+    if (o == null) {
+      try { for (const k of schluessel(K_DEFEKT).filter(k => k.endsWith('_profil')).concat(K_PROFIL)) localStorage.removeItem(k); }
+      catch (e) { throw fehler('gesperrt', 'Der Browser erlaubt hier kein Löschen.'); }
+    } else {
+      p = profilLesen(o);
+      p.ziel = bedarf(p).ziel;
+      const st = lesen(K_PROFIL);
+      if (st.d && !st.neuer && !profilOk(st.d.profil)) st.defekt = true;
+      schreibbar(K_PROFIL, st);
+      schreiben(K_PROFIL, JSON.stringify({ v: V, profil: p }));
+    }
+    melden('profil');
+    return p;
+  }
+
   /* ---------- Sichern ---------- */
 
   function sichern() {
     const tage = {};
     for (const m of monate()) Object.assign(tage, monat(m).tage);
-    return JSON.stringify({ kennung: KENNUNG, version: V, erstellt: new Date().toISOString(), ziel: ziel(), eigene: Array.from(eigene().m.values()), tage }, null, 1);
+    return JSON.stringify({ kennung: KENNUNG, version: V, erstellt: new Date().toISOString(), ziel: ziel(), profil: profil(), eigene: Array.from(eigene().m.values()), tage }, null, 1);
   }
 
-  /* Erst alles prüfen, dann schreiben: ganz oder gar nicht. Vorhandenes (Einträge, eigene Produkte, Ziel) bleibt immer bestehen. */
+  /* Erst alles prüfen, dann schreiben: ganz oder gar nicht. Vorhandenes (Einträge, eigene Produkte, Ziel, Profil) bleibt immer bestehen. */
   function einlesen(txt) {
     const falsch = t => fehler('datei', t || 'Das ist keine Sicherung des Kalorienzählers oder die Datei ist beschädigt. Es wurde nichts geändert.');
     let d;
@@ -458,6 +652,8 @@ window.DATEN = (function () {
     if (!istObj(d) || d.kennung !== KENNUNG || !Number.isInteger(d.version) || d.version < 1) throw falsch();
     if (d.version > V) throw falsch('Die Sicherung stammt von einer neueren Version. Bitte die Seite neu laden. Es wurde nichts geändert.');
     if (!istObj(d.tage) || !Array.isArray(d.eigene) || !(d.ziel === null || zielOk(d.ziel))) throw falsch();
+    const prof = d.profil == null ? null : profilOk(d.profil);      /* ältere Sicherungen haben kein Profil */
+    if (d.profil != null && !prof) throw falsch();
     const prod = d.eigene.map(produktOk);
     if (prod.includes(null)) throw falsch();
     const neu = [];
@@ -480,13 +676,14 @@ window.DATEN = (function () {
     }
     const eig = eigene(), vorher = eig.m.size;
     for (const p of prod) if (!eig.m.has(eigenKey(p))) eig.m.set(eigenKey(p), Object.assign(p, { quelle: 'eigen' }));
-    const mitEigen = eig.m.size > vorher, mitZiel = d.ziel !== null && ziel() === null;
+    const mitEigen = eig.m.size > vorher, mitZiel = d.ziel !== null && ziel() === null, mitProfil = !!prof && profil() === null;
 
-    const alt = Array.from(anders, m => K_MONAT + m).concat(K_EIGEN, K_ZIEL).map(k => [k, rohLesen(k)]);
+    const alt = Array.from(anders, m => K_MONAT + m).concat(K_EIGEN, K_ZIEL, K_PROFIL).map(k => [k, rohLesen(k)]);
     try {
       for (const m of anders) { for (const t of Object.keys(st[m].tage)) sortiert(st[m].tage[t]); monatSchreiben(m, st[m]); }
       if (mitEigen) eigeneSchreiben(eig);
       if (mitZiel) { schreibbar(K_ZIEL, lesen(K_ZIEL)); schreiben(K_ZIEL, JSON.stringify({ v: V, ziel: d.ziel })); }
+      if (mitProfil) setzeProfil(prof);
     } catch (e) {
       /* erst Neues weg (schafft Platz), dann alten Stand zurück */
       try { for (const [k, r] of alt) if (r === null) localStorage.removeItem(k); } catch (x) { /* gesperrt */ }
@@ -495,7 +692,7 @@ window.DATEN = (function () {
       }
       throw e;
     }
-    if (anzahl || mitEigen || mitZiel) melden('einlesen');
+    if (anzahl || mitEigen || mitZiel || mitProfil) melden('einlesen');
     return anzahl;
   }
 
@@ -505,7 +702,8 @@ window.DATEN = (function () {
   });
 
   return {
-    produkt, merken, heute, tag, hinzu, aendern, loeschen, zurueck, verlauf, zuletzt, ziel, setzeZiel, sichern, einlesen,
+    produkt, merken, heute, tag, hinzu, aendern, loeschen, zurueck, verlauf, zuletzt, ziel, setzeZiel, profil, setzeProfil, bedarf, sichern, einlesen,
+    sucheLokal, sucheOnline, gewaehlt,
     kcal: (menge, kcal100) => {
       const m = zahl(menge), k = zahl(kcal100);
       return mengeOk(m) && kcalOk(k) ? rund(m * k / 100) : 0;
