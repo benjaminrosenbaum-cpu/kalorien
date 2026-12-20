@@ -23,7 +23,7 @@ window.TELLER = (function () {
     ['reibekuchen,kartoffelpuffer', 'Reibekuchen', [174, 8, 20.7, 1.4, 3, 1.2], 'st', 200, 65],
     ['süßkartoffel', 'Süßkartoffel, im Ofen gebacken, ohne Fettzugabe', 'st', 200],
     ['nudel,pasta,spaghetti,penne,tagliatelle,makkaroni,bandnudel,fusilli,spirelli,farfalle,rigatoni,linguine', 'Nudeln ohne Ei, gekocht', 'st', 200],
-    ['vollkornnudel,vollkornspaghetti', 'Nudeln ohne Ei, Vollkorn, gekocht', 'st', 200],
+    ['vollkornnudel,vollkornspaghetti,vollkornpasta,vollkornpenne,vollkorntagliatelle,vollkornmakkaroni,vollkornbandnudel,vollkornfusilli,vollkornspirelli,vollkornfarfalle,vollkornrigatoni,vollkornlinguine', 'Nudeln ohne Ei, Vollkorn, gekocht', 'st', 200],
     ['spätzle,knöpfle', 'Spätzle, gekocht, abgetropft', 'st', 200],
     ['schupfnudel', 'Schupfnudeln', [159, 1.2, 31, 2.5, 3.9, 1.1], 'st', 200],
     ['gnocchi', 'Kartoffelgnocchi, gekocht', 'st', 200],
@@ -33,7 +33,12 @@ window.TELLER = (function () {
     ['quinoa', 'Quinoa, gekocht, ohne Fettzugabe', 'st', 170],
     ['polenta', 'Polenta (Maisgrieß), gekocht', 'st', 200],
     ['=brot,schwarzbrot,graubrot,mischbrot,bauernbrot,=brotscheibe,weißbrot', 'Brot (Durchschnitt)', 'ex', 50, 50],
-    ['vollkornbrot', 'Weizenvollkornbrot', 'ex', 50, 50],
+    ['vollkornbrot,vollkornbrotscheibe,roggenvollkornbrot', 'Weizenvollkornbrot', 'ex', 50, 50],
+    ['vollkornbrötchen,vollkornsemmel,vollkornbaguette', 'Weizenvollkornbrot', 'ex', 60, 60],
+    ['toast,toastbrot', 'Toastbrot mit Pflanzenölen', 'ex', 50, 25],
+    ['vollkorntoast', 'Toastbrot, Vollkorn', 'ex', 50, 25],
+    ['croissant', 'Croissant (Durchschnitt)', 'ex', 60, 60],
+    ['laugenbrötchen,laugenstange,brezel,breze,brezn', 'Laugenbrötchen', 'ex', 80, 80],
     ['brötchen,semmel,schrippe', 'Brötchen', 'ex', 60, 60],
     ['baguette,ciabatta', 'Baguette', 'ex', 50, 25],
 
@@ -115,6 +120,11 @@ window.TELLER = (function () {
     ['zucchini', 'Zucchini, gedünstet, ohne Fettzugabe', 'ge', 150],
     ['aubergine', 'Aubergine, gedünstet, ohne Fettzugabe', 'ge', 150],
     ['=paprika,paprikagemüse,paprikaschote', 'Paprikaschote, rot, gedünstet, ohne Fettzugabe', 'ge', 120],
+    ['mangold', 'Mangold, gedämpft', 'ge', 150],
+    ['fenchel', 'Fenchel, gedämpft', 'ge', 150],
+    ['pastinake', 'Pastinake, gekocht', 'ge', 150],
+    ['schwarzwurzel', 'Schwarzwurzel, gedämpft', 'ge', 150],
+    ['chinakohl,pak choi', 'Chinakohl, gedünstet, ohne Fettzugabe', 'ge', 150],
     ['ratatouille', 'Ratatouille', 'ge', 200],
     ['pilz,champignon,pfifferling,steinpilz', 'Pilz (Durchschnitt), gedünstet, ohne Fettzugabe', 'ge', 100],
     ['^mais,maiskolben', 'Mais, gedämpft', 'ge', 100, 150],
@@ -132,7 +142,7 @@ window.TELLER = (function () {
     ['tomatensalat', 'Tomatensalat', [60, 4.5, 3.5, 3, .9, .6], 'sa', 120],
     ['krautsalat,coleslaw', 'Krautsalat', [107, 4.8, 12.1, 11, 1, 1.3], 'sa', 120],
     ['nudelsalat', 'Nudelsalat', [217, 15, 16.3, 5, 3.5, 1.5], 'st', 200],
-    ['caesar salad,caesarsalat,salatteller,großer salat', 'Salatteller mit Dressing', [90, 6, 4, 2.5, 5, .6], 'ha', 350],
+    ['hähnchensalat,putensalat,thunfischsalat,caesar salad,caesarsalat,salatteller,großer salat', 'Salatteller mit Dressing', [90, 6, 4, 2.5, 5, .6], 'ha', 350],
 
     /* Soße, Kleinigkeiten */
     ['soße,bratensoße,bratensauce,sauce,=sose,bratensose,jus', 'Bratensauce, gebunden', 'so', 60],
@@ -167,6 +177,8 @@ window.TELLER = (function () {
     ['pizza', 'Pizza Margherita, gebacken', 'ha', 350, 350],
     ['salamipizza,pizza salami', 'Pizza Salami', [245, 10, 28, 3, 10.5, 1.4], 'ha', 350, 350],
     ['flammkuchen', 'Flammkuchen, gebacken', 'ha', 300, 300],
+    ['zwiebelkuchen', 'Zwiebelkuchen, gebacken (mit Kuchenteig)', 'ha', 200, 200],
+    ['cremesuppe,rahmsuppe', 'Cremesuppe', [62, 3, 7, 1, 1.5, 1], 'ha', 300],
     ['quiche', 'Quiche Lorraine, gebacken (mit Kuchenteig)', 'ha', 200, 200],
     ['risotto', 'Risotto mit Käse', 'ha', 350],
     ['chili con carne,=chili', 'Chili con carne', 'ha', 350],
@@ -195,6 +207,46 @@ window.TELLER = (function () {
     ['linsensuppe,linseneintopf', 'Linseneintopf', [75, 2, 8.6, 1.1, 4.5, 1], 'ha', 400],
     ['erbsensuppe,erbseneintopf', 'Erbseneintopf', [76, 2, 8.8, 1.1, 4.5, .9], 'ha', 400],
     ['eintopf', 'Kartoffeleintopf', [89, 5, 7.9, 1.3, 3.4, 1], 'ha', 400],
+
+    /* Frühstück und kalter Teller */
+    ['schinken,kochschinken', 'Hinterschinken', 'ex', 40, 20],
+    ['rohschinken,parmaschinken,serrano,katenschinken,schwarzwälder schinken,geräucherter schinken', 'Rohschinken', 'ex', 30, 10],
+    ['salami', 'Salami', 'ex', 30, 10],
+    ['aufschnitt,lyoner,mortadella,fleischwurst', 'Aufschnitt (Durchschnitt)', 'ex', 40],
+    ['leberwurst,teewurst,streichwurst', 'Leberwurst', 'ex', 25],
+    ['frischkäse', 'Frischkäsezubereitung zum Streichen (rund 20% Fett), natur', 'ex', 30],
+    ['hüttenkäse,körniger frischkäse', 'Hüttenkäse, natur', 'ex', 100],
+    ['camembert,=brie,weichkäse', 'Camembert, vollfett', 'ex', 40],
+    ['marmelade,konfitüre', 'Konfitüre', 'ex', 20],
+    ['honig', 'Honig (Blütenhonig)', 'ex', 15],
+    ['nutella,nougatcreme,nussnougat', 'Nuss-Nougat-Creme', 'ex', 20],
+    ['erdnussbutter', 'Erdnussbutter', 'ex', 20],
+    ['haferflocke', 'Haferflocken', 'ex', 50],
+    ['haferbrei,porridge', 'Haferbrei (mit Vollmilch, ohne Zugabe von Zucker)', 'ha', 300],
+    ['müsli', 'Müsli, Getreideflocken mit Früchten und Nüssen, ungesüßt', 'ex', 60],
+    ['cornflakes', 'Cornflakes', 'ex', 40],
+    ['joghurt,jogurt,naturjoghurt', 'Joghurt, natur', 'ex', 150],
+    ['=magerquark,quark mager', 'Quark, natur, mager', 'ex', 150],
+    ['avocado', 'Avocado, roh', 'ex', 80],
+    ['guacamole', 'Guacamole', 'ex', 50],
+    ['hummus,humus', 'Hummus', 'ex', 50],
+    ['olive', 'Olive, grün, in Salzlake, abgetropft', 'ex', 30],
+    ['thunfisch', 'Thunfisch im Wasser, abgetropft', 'fl', 120],
+    ['rollmops,=hering,matjes,bismarckhering', 'Rollmops', 'fl', 120],
+    ['=apfel,=äpfel', 'Apfel, roh', 'ex', 150, 150],
+    ['banane', 'Banane, roh', 'ex', 120, 120],
+    ['=birne,=birnen', 'Birne, roh', 'ex', 150, 150],
+    ['=orange,=orangen', 'Orange, roh', 'ex', 150, 150],
+    ['ananas', 'Ananas, roh', 'ex', 100],
+    ['erdbeere', 'Erdbeere, roh', 'ex', 150],
+    ['weintraube,=traube,=trauben', 'Traube, weiß, roh', 'ex', 125],
+    ['honigmelone,zuckermelone,galiamelone', 'Zuckermelone (Honigmelone), roh', 'ex', 150],
+    ['wassermelone,=melone', 'Wassermelone, roh', 'ex', 200],
+    ['=nuss,=nüsse,walnuss,walnüsse', 'Walnuss', 'ex', 25],
+    ['mandel,mandeln', 'Mandel', 'ex', 25],
+    ['erdnuss,erdnüsse', 'Erdnuss, geröstet, gesalzen', 'ex', 30],
+    ['chips,kartoffelchips', 'Kartoffelchips', 'ex', 50],
+    ['schokolade', 'Milchschokolade', 'na', 25],
 
     /* Nachtisch */
     ['=eis,vanilleeis,schokoeis,sahneeis,speiseeis,eiskugel', 'Sahneeis, Aroma', 'na', 100, 50],
@@ -255,6 +307,7 @@ window.TELLER = (function () {
   const FUELL = new Set(('mit und oder dazu plus auch noch sowie in an auf aus vom von zu zum der die das den dem ein eine einen einem einer eines etwas bisschen wenig viel viele paar ganz sehr gross grosse grosser grosses grossen klein kleine kleiner kleines kleinen halb halbe halber halbes ' +
     'stuck stucke scheibe scheiben portion portionen teller schale schussel glas glaser tasse loffel el tl kugel kugeln gramm g ml liter l kilo kg frisch frische frischer frisches gekocht gekochte gekochter gekochtes gebraten gebratene gebratener gebratenes gegrillt gegrillte gegrilltes gebacken gebackene gedunstet gedampft uberbacken ' +
     'paniert panierte paniertes hausgemacht hausgemachte selbstgemacht selbstgemachte gemischt gemischte gemischter gemischtes grun grune gruner grunes bunt bunte bunter buntes warm warme kalt kalte lecker leckere leckeres oma mama omas mamas art gab es ich hatte habe gegessen war essen mittagessen abendessen vorspeise nachtisch hauptgang beilage beilagen als dann danach saftig saftige ' +
+    'bio natur natura mariniert mariniertes marinierte gewurzt gewurzte gesalzen ungesalzen knusprig knusprige knuspriges scharf scharfe frittiert frittierte geschmort geschmorte geschmortes hart weich weichgekocht hartgekocht dinkel tiefgekuhlt tk aus dose daheim restaurant heute gestern mittag abend ' +
     'rinder rind rinds schwein schweine schweins kalb kalbs dunkel dunkle dunkler helle heller hell weisse weisser rote roter rot gefullt gefullte').split(' '));
   const ZAHL = { ein: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, halbe: .5, halbes: .5, halber: .5, halb: .5 };
 
@@ -272,6 +325,15 @@ window.TELLER = (function () {
     }
     return v[b.length];
   }
+  /* Bei zusammengesetzten Wörtern zählt das letzte: „Schokoladenpudding“ ist Pudding, keine Schokolade */
+  function ende(w, l) {
+    const rest = w.slice(w.indexOf(l.k) + l.k.length);
+    if (rest.length < 3) return l.e;
+    const r = rest.replace(/^(en|n|s)/, ''), da = lexikon().find(x => [rest, r].some(q => q.startsWith(x.k) && q.length - x.k.length <= 2));
+    return da ? da.e : l.e;
+  }
+  /* belegte Brote und Nudeln mit Zutat: „Käsebrot“ → Käse + Brot */
+  const BELEG = /^(schinken|salami|kase|wurst|honig|marmeladen?|nutella|butter|avocado|thunfisch|leberwurst|frischkase|speck|lachs|hahnchen|mett)(vollkornbrot|brot|brotchen|toast|nudeln?|baguette)(en|e|s)?$/;
   function finde(woerter) {
     const s = woerter.join(' ');
     for (const l of lexikon()) {
@@ -280,7 +342,7 @@ window.TELLER = (function () {
         const vorn = p === 0 || s[p - 1] === ' ', hinten = p + l.k.length === s.length || s[p + l.k.length] === ' ';
         if (l.wie === '=' ? !(vorn && hinten) : l.wie === '^' || l.k.includes(' ') ? !vorn : false) continue;
         const von = s.slice(0, p).split(' ').length - 1, bis = s.slice(0, p + l.k.length).split(' ').length - 1;
-        return { e: l.e, von, bis };
+        return { e: von === bis ? ende(woerter[von], l) : l.e, von, bis };
       }
     }
     return null;
@@ -296,12 +358,37 @@ window.TELLER = (function () {
     return best;
   }
 
+  /* getrennt oder verdreht geschrieben: „Kartoffel Püree“ → Kartoffelpüree, „Nudeln Vollkorn“ → Vollkornnudeln.
+     Verdreht nur bei Sortenwörtern, sonst würde aus „Salat Gurken“ ein Gurkensalat. */
+  const SORTE = /^(vollkorn|suss|rahm|butter|natur)$/;
+  function fuegen(w) {
+    const l = lexikon(), kennt = s => l.find(x => x.k.length > 5 && !x.k.includes(' ') && x.wie !== '=' && s.startsWith(x.k) && s.length - x.k.length <= 3);
+    for (let i = 0; i < w.length; i++) {
+      const a = w[i].replace(/^vollkorn(ige?[rsnm]?|es)$/, 'vollkorn');
+      for (let j = i + 1; j < w.length && j <= i + 2; j++) {
+        if (j === i + 2 && !FUELL.has(w[i + 1])) break;
+        const b = w[j].replace(/^vollkorn(ige?[rsnm]?|es)$/, 'vollkorn');
+        if (a.length < 3 || b.length < 3 || a === 'salat') continue;
+        const vor = !/^(und|mit|oder|dazu)$/.test(w[i + 1]) || j === i + 1;
+        if (!vor) continue;
+        const s = [a + b].concat(SORTE.test(b) ? [b + a] : []).find(x => { const k = kennt(x); return k && k.k.length > Math.max(x === a + b ? a.length : b.length, 0) + 1; });
+        if (s) { w.splice(i, j - i + 1, s); break; }
+      }
+    }
+    return w;
+  }
   /* Freitext → {teile: [{e, anzahl, gramm, faktor}], unbekannt: [Wörter]} */
   function zerlegen(txt) {
     const teile = [], unbekannt = [];
     const roh = String(txt).slice(0, 400).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*[x×]\s/gi, '$1 ');
     for (const stueck of roh.split(/[,;\n+&]|\.(?!\d)/)) {
       let w = falt(stueck).replace(/(\d)(g|gr|ml)\b/g, '$1 $2').split(/[ ,]+/).filter(Boolean);
+      w = fuegen(w).flatMap((x, i, l) => {
+        const m = BELEG.exec(x); if (!m) return [x];
+        const z = m[1] === 'wurst' ? 'aufschnitt' : m[1], n = i ? ZAHL[l[i - 1]] || parseFloat(l[i - 1]) || 1 : 1, b = lexikon().find(q => q.k === z);
+        return [m[2]].concat(n > 1 && n <= 20 && b ? [String(n * b.e.gramm), 'g', z] : [z]);      /* „2 Käsebrote“: auch doppelt Käse */
+      });
+
       for (let runde = 0; w.length && runde < 12; runde++) {
         let t = finde(w), i;
         if (!t) for (i = 0; i < w.length && !t; i++) if (!FUELL.has(w[i])) { const e = fastFinde(w[i]); if (e) t = { e, von: i, bis: i }; }
