@@ -24,6 +24,7 @@ window.TELLER = (function () {
     ['süßkartoffel', 'Süßkartoffel, im Ofen gebacken, ohne Fettzugabe', 'st', 200],
     ['nudel,pasta,spaghetti,penne,tagliatelle,makkaroni,bandnudel,fusilli,spirelli,farfalle,rigatoni,linguine', 'Nudeln ohne Ei, gekocht', 'st', 200],
     ['vollkornnudel,vollkornspaghetti,vollkornpasta,vollkornpenne,vollkorntagliatelle,vollkornmakkaroni,vollkornbandnudel,vollkornfusilli,vollkornspirelli,vollkornfarfalle,vollkornrigatoni,vollkornlinguine', 'Nudeln ohne Ei, Vollkorn, gekocht', 'st', 200],
+    ['eiernudel,eierspätzle', 'Nudeln mit Ei, gekocht', 'st', 200],
     ['spätzle,knöpfle', 'Spätzle, gekocht, abgetropft', 'st', 200],
     ['schupfnudel', 'Schupfnudeln', [159, 1.2, 31, 2.5, 3.9, 1.1], 'st', 200],
     ['gnocchi', 'Kartoffelgnocchi, gekocht', 'st', 200],
@@ -45,7 +46,7 @@ window.TELLER = (function () {
     /* Fleisch, Fisch, Ersatz */
     ['roulade,rollade,rolladen,rouladen,rolade,rinderroulade', 'Rinderroulade', [160, 8, 2, 1, 20, 1.3], 'fl', 180, 180],
     ['kohlroulade,krautwickel,kohlwickel,wirsingroulade', 'Kohlroulade', [100, 6, 5, 2.3, 6.5, 1], 'fl', 250, 250],
-    ['rinderbraten,=braten,sonntagsbraten', 'Rinderbraten', [170, 4.2, 0, 0, 33.1, .2], 'fl', 150, 75],
+    ['rinderbraten,=fleisch,=braten,sonntagsbraten', 'Rinderbraten', [170, 4.2, 0, 0, 33.1, .2], 'fl', 150, 75],
     ['sauerbraten', 'Sauerbraten mit Soße', [98, 2.7, 6.5, 2.2, 11.9, 1.4], 'fl', 200],
     ['schweinebraten,krustenbraten,spießbraten,schweinsbraten', 'Schweinebraten', [221, 10.2, 0, 0, 32.5, .2], 'fl', 150, 75],
     ['hackbraten,falscher hase', 'Hackbraten, im Ofen gebacken', 'fl', 150, 75],
@@ -54,6 +55,7 @@ window.TELLER = (function () {
     ['geschnetzeltes,geschnetzelte,züricher', 'Kalbsragout mit Sauce', 'fl', 220],
     ['frikassee', 'Hühnerfrikassee', [100, 3.8, 5.2, 1.3, 7.8, 1], 'fl', 250],
     ['schnitzel,wiener schnitzel,schweineschnitzel,kalbsschnitzel,jägerschnitzel,rahmschnitzel,zigeunerschnitzel', 'Schnitzel (Durchschnitt aus Rind, Kalb, Schwein, Geflügel), paniert, gebraten', 'fl', 150, 150],
+    ['naturschnitzel,schnitzel natur', 'Schnitzel (Durchschnitt aus Geflügel, Kalb, Rind, Schwein), gebraten, ohne Fettzugabe', 'fl', 150, 150],
     ['cordon bleu', 'Cordon bleu aus Schweineschnitzel, gebraten', 'fl', 180, 180],
     ['steak,rindersteak,rumpsteak,hüftsteak,entrecote,roastbeef,rinderfilet,filetsteak', 'Rindersteak, gebraten', [170, 7, 0, 0, 27, .2], 'fl', 180, 180],
     ['schweinefilet,schweinelende,schweinemedaillon,medaillon,filet', 'Schwein, Filet, gebraten, ohne Fettzugabe', 'fl', 150, 75],
@@ -175,6 +177,11 @@ window.TELLER = (function () {
     ['spaghetti bolognese,nudeln bolognese,pasta bolognese', 'Spaghetti Bolognese', [130, 3.8, 17, 2.2, 6.2, .7], 'ha', 400],
     ['spaghetti carbonara,nudeln carbonara,pasta carbonara', 'Spaghetti Carbonara', [190, 9, 20, 1.2, 7, .9], 'ha', 350],
     ['pizza', 'Pizza Margherita, gebacken', 'ha', 350, 350],
+    ['pizza schinken,schinkenpizza,pizza prosciutto', 'Pizza Prosciutto, gebacken', 'ha', 350, 350],
+    ['pizza hawaii,hawaiipizza', 'Pizza Hawaii, gebacken', 'ha', 350, 350],
+    ['pizza thunfisch,thunfischpizza,pizza tonno', 'Pizza al tonno, gebacken', 'ha', 350, 350],
+    ['pizza gemüse,gemüsepizza,pizza vegetaria', 'Pizza mit Gemüse, gebacken', 'ha', 350, 350],
+    ['pizza vier käse,quattro formaggi', 'Pizza Quattro Formaggi, gebacken', 'ha', 350, 350],
     ['salamipizza,pizza salami', 'Pizza Salami', [245, 10, 28, 3, 10.5, 1.4], 'ha', 350, 350],
     ['flammkuchen', 'Flammkuchen, gebacken', 'ha', 300, 300],
     ['zwiebelkuchen', 'Zwiebelkuchen, gebacken (mit Kuchenteig)', 'ha', 200, 200],
@@ -226,6 +233,7 @@ window.TELLER = (function () {
     ['müsli', 'Müsli, Getreideflocken mit Früchten und Nüssen, ungesüßt', 'ex', 60],
     ['cornflakes', 'Cornflakes', 'ex', 40],
     ['joghurt,jogurt,naturjoghurt', 'Joghurt, natur', 'ex', 150],
+    ['joghurt mager,magerjoghurt', 'Joghurt, natur, mager', 'ex', 150],
     ['=magerquark,quark mager', 'Quark, natur, mager', 'ex', 150],
     ['avocado', 'Avocado, roh', 'ex', 80],
     ['guacamole', 'Guacamole', 'ex', 50],
@@ -259,7 +267,9 @@ window.TELLER = (function () {
     ['=sahne,schlagsahne', 'Schlagsahne, frisch', 'na', 30],
     ['obstsalat,=obst', 'Früchte (Durchschnitt), roh', 'na', 150],
     ['käsekuchen', 'Käsekuchen, süß', [271, 12.9, 32.7, 20.4, 6.8, .3], 'na', 130, 130],
-    ['kuchen,=torte,apfelkuchen', 'Rührkuchen', [380, 19, 46, 27, 6, .5], 'na', 90, 90],
+    ['apfelkuchen', 'Apfelkuchen (mit Kuchenteig)', 'na', 120, 120],
+    ['schokoladenkuchen,schokokuchen', 'Schokoladenkuchen, feucht', 'na', 90, 90],
+    ['kuchen,=torte,rührkuchen', 'Rührkuchen', [380, 19, 46, 27, 6, .5], 'na', 90, 90],
     ['schwarzwälder', 'Schwarzwälder Kirschtorte', 'na', 130, 130],
 
     /* Getränke */
@@ -285,6 +295,61 @@ window.TELLER = (function () {
 
   /* kurze Namen für den Teller */
   const kurz = n => n.replace(/ \([^)]*\)/g, '').replace(/, (ohne Fettzugabe|aufgewärmt|abgetropft)/g, '').replace(', Brust, Schnitzel oder Geschnetzeltes', '').replace(', Aroma', '').replace('Hart- und Halbhartkäse, vollfett', 'Käse').replace(', 12 vol%', '').replace(', 12.5 vol%', '');
+  /* Sorten zum Antippen: [Beschriftung, Suchwort aus T]; das Lebensmittel gehört zur ersten Familie, in der es vorkommt */
+  const SORTEN = [
+    'Normal=nudel|Vollkorn=vollkornnudel|Mit Ei=eiernudel|Spätzle=spätzle|Gnocchi=gnocchi|Schupfnudeln=schupfnudel|Tortellini=tortellini|Lasagne=lasagne|Käsespätzle=käsespätzle|Nudelsalat=nudelsalat',
+    'Gekocht=kartoffel|Bratkartoffeln=bratkartoffel|Püree=kartoffelpüree|Pommes=pommes|Ofenkartoffel=ofenkartoffel|Kroketten=krokette|Gratin=kartoffelgratin|Kartoffelsalat=kartoffelsalat|Rösti=rösti|Reibekuchen=reibekuchen|Süßkartoffel=süßkartoffel',
+    'Kartoffelklöße=kloß|Semmelknödel=semmelknödel',
+    'Weiß=reis|Vollkorn=vollkornreis|Risotto=risotto|Gebraten=nasi goreng|Milchreis=milchreis|Couscous=couscous',
+    'Mischbrot=brot|Vollkornbrot=vollkornbrot|Brötchen=brötchen|Vollkornbrötchen=vollkornbrötchen|Toast=toast|Vollkorntoast=vollkorntoast|Baguette=baguette|Laugengebäck=laugenbrötchen|Croissant=croissant',
+    'Paniert=schnitzel|Natur=naturschnitzel|Pute=putenschnitzel|Cordon bleu=cordon bleu',
+    'Brust=hähnchen|Schenkel=hähnchenschenkel|Pute=putenbrust|Nuggets=nuggets|Frikassee=frikassee|Curry=hähnchencurry',
+    'Rinderbraten=rinderbraten|Schweinebraten=schweinebraten|Sauerbraten=sauerbraten|Roulade=roulade|Gulasch=gulasch|Steak=steak|Schnitzel=schnitzel|Frikadelle=frikadelle|Filet=schweinefilet|Kotelett=kotelett|Kasseler=kasseler|Hackbraten=hackbraten|Lamm=lammkeule|Wild=rehbraten|Ente=entenbrust',
+    'Schweinesteak=nackensteak|Rindersteak=steak|Filet=schweinefilet|Kotelett=kotelett',
+    'Wiener=würstchen|Bratwurst=bratwurst|Currywurst=currywurst|Weißwurst=weißwurst|Leberkäse=leberkäse|Aufschnitt=aufschnitt|Salami=salami|Leberwurst=leberwurst',
+    'Gedünstet=fisch|Lachs=lachs|Fischstäbchen=fischstäbchen|Forelle=forelle|Garnelen=garnele|Thunfisch=thunfisch|Räucherlachs=räucherlachs|Rollmops=rollmops',
+    'Gekocht=ei|Rührei=rührei|Omelett=omelett',
+    'Gemischt=gemüse|Buttergemüse=buttergemüse|Rahmgemüse=rahmgemüse|Brokkoli=brokkoli|Blumenkohl=blumenkohl|Karotten=karotte|Erbsen=erbse|Bohnen=grüne bohne|Spinat=spinat|Spargel=spargel|Zucchini=zucchini|Paprika=paprikagemüse|Pilze=pilz|Mais=mais',
+    'Weißkohl=weißkohl|Rotkohl=rotkohl|Sauerkraut=sauerkraut|Grünkohl=grünkohl|Rosenkohl=rosenkohl|Wirsing=wirsing|Kohlrabi=kohlrabi',
+    'Grüne Bohnen=grüne bohne|Weiße/Kidneybohnen=kidneybohne|Linsen=linsengemüse|Kichererbsen=kichererbse',
+    'Blattsalat=salat|Gurkensalat=gurkensalat|Tomatensalat=tomatensalat|Krautsalat=krautsalat|Kartoffelsalat=kartoffelsalat|Nudelsalat=nudelsalat|Großer Salatteller=salatteller',
+    'Bratensoße=soße|Rahmsoße=rahmsoße|Pilzsoße=pilzsoße|Tomatensoße=tomatensoße|Bolognese=bolognese|Hollandaise=hollandaise|Pesto=pesto',
+    'Margherita=pizza|Salami=pizza salami|Schinken=pizza schinken|Hawaii=pizza hawaii|Thunfisch=pizza thunfisch|Gemüse=pizza gemüse|Vier Käse=pizza vier käse|Flammkuchen=flammkuchen',
+    'Gemüsesuppe=suppe|Nudelsuppe=nudelsuppe|Tomatensuppe=tomatensuppe|Kartoffelsuppe=kartoffelsuppe|Cremesuppe=cremesuppe|Gulaschsuppe=gulaschsuppe|Linseneintopf=linseneintopf|Erbseneintopf=erbseneintopf|Brühe=brühe',
+    'Schnittkäse=käse|Frischkäse=frischkäse|Camembert=camembert|Mozzarella=mozzarella|Feta=feta|Hüttenkäse=hüttenkäse|Parmesan=parmesan',
+    'Gekocht=schinken|Roh/geräuchert=rohschinken|Salami=salami|Aufschnitt=aufschnitt',
+    'Rührkuchen=kuchen|Käsekuchen=käsekuchen|Apfelkuchen=apfelkuchen|Schokokuchen=schokoladenkuchen|Apfelstrudel=apfelstrudel|Schwarzwälder=schwarzwälder|Tiramisu=tiramisu',
+    'Natur=joghurt|Mager=magerjoghurt|Magerquark=magerquark|Kräuterquark=kräuterquark',
+    'Gemischt=obst|Apfel=apfel|Banane=banane|Birne=birne|Orange=orange|Trauben=traube|Erdbeeren=erdbeere|Ananas=ananas|Melone=wassermelone',
+    'Walnüsse=nuss|Mandeln=mandel|Erdnüsse=erdnuss',
+    'Normal=bier|Alkoholfrei=alkoholfreies bier|Radler=radler',
+    'Rotwein=wein|Weißwein=weißwein|Sekt=sekt',
+    'Cola=cola|Cola Zero=cola zero|Limonade=limo|Schorle=schorle|Apfelsaft=saft|Orangensaft=orangensaft|Wasser=wasser',
+    'Burger=burger|Döner=kebab|Hot Dog=hot dog|Pizza=pizza|Currywurst=currywurst'
+  ].map(z => z.split('|').map(x => x.split('=')));
+  let fam = null;
+  /* Familien mit aufgelösten Lebensmitteln */
+  function familien() {
+    if (fam) return fam;
+    const l = lexikon();
+    return fam = SORTEN.map(f => f.map(([text, wort]) => ({ text, e: (l.find(x => x.k === falt(wort)) || {}).e, wort })));
+  }
+  const sortenVon = e => { const f = familien(); return f.find(x => x[0].e === e) || f.find(x => x.some(s => s.e === e)) || []; };
+
+  /* Vorschläge, solange das letzte Wort noch nicht erkannt ist: „nud“ → Nudeln, Nudelsalat … */
+  function vorschlaege(txt) {
+    const m = /([\p{L}]{2,})$/u.exec(String(txt)); if (!m) return [];
+    const w = falt(m[1]), da = new Set(), l = [];
+    if (finde([w])) return [];
+    for (const z of T) for (const k of z[0].split(',')) {
+      const s = k.replace(/^[=^]/, '');
+      if (!falt(s).startsWith(w) || da.has(z)) continue;
+      da.add(z); l.push(s.replace(/(^|\s)(\p{L})/gu, (g, a, b) => a + b.toUpperCase()).replace(/(nudel|kartoffel|flocke|ecke|zwiebel|karotte|möhre|erbse|bohne|linse|krokette|olive|garnele|tomate|bällchen)$/i, x => /chen$/.test(x) ? x : x + 'n'));
+    }
+    const genau = s => s.toLowerCase().startsWith(m[1].toLowerCase()) ? 0 : 1;      /* „hä“: Hähnchen vor Haxe */
+    return l.sort((a, b) => genau(a) - genau(b) || a.length - b.length).slice(0, 8);
+  }
+
   let lex = null, fehlt = [];
   function lexikon() {
     if (lex) return lex;
@@ -421,9 +486,14 @@ window.TELLER = (function () {
   const rund = (x, s) => Math.max(s, Math.round(x / s) * s);
   const schritt = art => art === 'so' || art === 'ex' ? 10 : art === 'tr' ? 50 : 25;
 
-  /* → {teile: [{name, code:null, kcal100, nw, einheit, art, menge, schritt, stueck (Gramm je Stück oder null)}], unbekannt: [string]}; groesse: .75 | 1 | 1.3 */
-  function schaetzen(txt, groesse) {
+  /* → {teile: [{name, code:null, kcal100, nw, einheit, art, menge, schritt, stueck (Gramm je Stück oder null)}], unbekannt: [string]}; groesse: .75 | 1 | 1.3;
+     wahl: Map(erkannter Name → Suchwort der angetippten Sorte). Jeder Teil hat ur (erkannter Name) und sorten [{text, wort, an}]. */
+  function schaetzen(txt, groesse, wahl) {
     const z = zerlegen(txt), teile = [];
+    for (const t of z.teile) {      /* angetippte Sorte statt der erkannten */
+      t.ur = t.e; const s = wahl && wahl.get(t.e.name) && lexikon().find(x => x.k === falt(wahl.get(t.ur.name)));
+      if (s) { if (t.anzahl !== null && !s.e.stueck) t.anzahl = null; t.e = s.e; }
+    }
     for (const t of z.teile) {      /* dasselbe zweimal genannt: einmal auf dem Teller */
       const da = teile.find(x => x.e === t.e);
       if (!da) teile.push(t); else if (t.anzahl !== null || t.gramm !== null) Object.assign(da, t);
@@ -447,10 +517,11 @@ window.TELLER = (function () {
           if (e.art !== 'tr' && e.art !== 'na') m *= gr;
           m = rund(m, e.art === 'ex' || e.art === 'so' ? 5 : 10);
         }
-        return { name: e.name, code: null, kcal100: e.kcal100, nw: e.nw, einheit: e.einheit, art: e.art, menge: Math.round(m), schritt: e.stueck ? (e.stueck <= 100 ? e.stueck : e.stueck / 2) : s, stueck: e.stueck };
+        return { name: e.name, code: null, kcal100: e.kcal100, nw: e.nw, einheit: e.einheit, art: e.art, menge: Math.round(m), schritt: e.stueck ? (e.stueck <= 100 ? e.stueck : e.stueck / 2) : s, stueck: e.stueck,
+          ur: t.ur.name, sorten: sortenVon(t.ur).map(x => ({ text: x.text, wort: x.wort, an: x.e === e })) };
       })
     };
   }
 
-  return { schaetzen, pruefen: () => { lexikon(); return fehlt.slice(); } };
+  return { schaetzen, vorschlaege, pruefen: () => { lexikon(); return fehlt.concat(familien().flat().filter(s => !s.e).map(s => 'Sorte ' + s.wort)); } };
 })();

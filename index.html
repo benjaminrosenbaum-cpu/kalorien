@@ -221,6 +221,11 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
 .tM label{margin:0;display:flex;align-items:center;gap:3px;font-size:15px}
 .tM input{width:50px;height:44px;text-align:right;border:1px solid var(--rand);border-radius:10px;background:var(--fl);font-size:17px;font-weight:600;padding:0 6px}
 #teller .chips{margin:0 0 14px}
+#teller .tW{grid-column:1/3;margin:0 8px 6px 0;gap:6px}
+#teller .tW button{padding:0 12px;font-size:15px}
+.tS{display:block;min-height:32px;color:var(--ak);font-size:15px;font-weight:600}
+.tS::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tS[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:0}
 #teller .chips button{flex:0 1 auto}
 #teller .klein{font-size:15px;color:var(--tx2);text-align:center;margin:0 0 12px}
 .ganz{width:100%;min-height:52px;border-radius:14px;background:var(--fl);border:1px solid var(--li);color:var(--ak);font-weight:650;margin-bottom:16px}
@@ -408,6 +413,7 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
   <div class="bk"><h2 id="tT">Teller schätzen</h2><button class="ico" data-zu aria-label="Schließen"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form id="tF" novalidate>
     <div class="grp"><label for="tI">Was war auf dem Teller?</label><input class="feld" id="tI" autocomplete="off" spellcheck="false" maxlength="300" enterkeyhint="done" placeholder="Kartoffeln, Roulade, Gemüse"></div>
+    <div class="chips" id="tV" hidden></div>
     <div class="grp wahl" id="tG" role="radiogroup" aria-label="Portion"><label><input type="radio" name="tg" value="0.75"><span>Klein</span></label><label><input type="radio" name="tg" value="1" checked><span>Normal</span></label><label><input type="radio" name="tg" value="1.3"><span>Groß</span></label></div>
     <div class="karte" id="tL" hidden></div>
     <p class="hinw" id="tU" role="status" hidden></p>
@@ -468,10 +474,10 @@ label,.lab{display:block;font-size:15px;color:var(--tx2);margin-bottom:5px}
   </div>
 </dialog>
 
-<script src="barcode.js?v=8"></script>
-<script src="grundlebensmittel.js?v=8"></script>
-<script src="daten.js?v=8"></script>
-<script src="teller.js?v=8"></script>
+<script src="barcode.js?v=9"></script>
+<script src="grundlebensmittel.js?v=9"></script>
+<script src="daten.js?v=9"></script>
+<script src="teller.js?v=9"></script>
 <script>
 'use strict';
 (function(){
@@ -917,7 +923,8 @@ $('tipp').hidden = !imBrowser || tippWeg;
 $('tippB').onclick = () => { $('tipp').hidden = true; try { localStorage.setItem(TIPP, '1'); } catch(e){} $('menuB').focus({preventScroll: true}); };
 
 /* ---------- Teller schätzen ---------- */
-let tHand = new Map(), tTeile = [];   /* tHand: von Hand gesetzte Gramm je Lebensmittel, 0 = weggenommen */
+let tHand = new Map(), tSorte = new Map(), tOffen, tTeile = [];   /* tSorte: angetippte Sorte je erkanntem Lebensmittel; tOffen: wessen Sorten offen sind (undefined = das zuletzt getippte) */
+                                                          /* tHand: von Hand gesetzte Gramm je Lebensmittel, 0 = weggenommen */
 const tKcal = p => p.menge * p.kcal100 / 100;
 function tSumme(){
   const k = tTeile.reduce((s, p) => s + tKcal(p), 0), e = tTeile.reduce((s, p) => s + p.menge * (ew(p) || 0) / 100, 0);
@@ -928,22 +935,36 @@ function tSumme(){
   }
 }
 function tZeichne(){
-  const r = TELLER.schaetzen($('tI').value, Number(pWahl('tg')));
+  const r = TELLER.schaetzen($('tI').value, Number(pWahl('tg')), tSorte);
+  const letzt = r.teile[r.teile.length - 1], offen = tOffen !== undefined ? tOffen : letzt && !tSorte.has(letzt.ur) ? letzt.ur : null;
   tTeile = r.teile.filter(p => tHand.get(p.name) !== 0);
   $('tFehl').hidden = true; $('tL').hidden = !tTeile.length;
   $('tL').replaceChildren(...tTeile.map(p => {
     if(tHand.has(p.name)) p.menge = tHand.get(p.name);
     const z = el('div', 'tZ'), a = el('div'), m = el('div', 'tM'), i = el('input', 'num'), l = el('label'), w = el('button', '', '−'), h = el('button', '', '+');
     p.zeile = el('span', 'zM num'); a.append(el('span', 'zN', p.name), p.zeile);
+    if(p.sorten.length > 1){
+      const auf = p.ur === offen, s = el('button', 'tS', 'Andere Sorte'); s.type = 'button'; s.setAttribute('aria-expanded', auf);
+      s.onclick = () => { tOffen = auf ? null : p.ur; tZeichne(); }; a.append(s);
+    }
     i.value = p.menge; i.inputMode = 'numeric'; i.maxLength = 5; i.setAttribute('aria-label', p.name + ', Menge in ' + p.einheit);
     w.type = h.type = 'button'; w.setAttribute('aria-label', p.name + ' weniger'); h.setAttribute('aria-label', p.name + ' mehr');
     const setz = n => { tHand.set(p.name, n); if(n === 0) return tZeichne(); p.menge = n; i.value = n; tSumme(); };
     w.onclick = () => setz(Math.max(0, Math.round(p.menge - p.schritt))); h.onclick = () => setz(Math.min(3000, Math.round(p.menge + p.schritt)));
     i.oninput = ev => { ev.stopPropagation(); const n = lies(i.value); if(n > 0 && n <= 3000){ p.menge = n; tHand.set(p.name, n); tSumme(); } };
     i.onfocus = () => i.select(); i.onblur = () => i.value = eing(p.menge);
-    l.append(i, p.einheit); m.append(w, l, h); z.append(a, m); return z;
+    l.append(i, p.einheit); m.append(w, l, h); z.append(a, m);
+    if(p.ur === offen && p.sorten.length > 1){
+      const c = el('div', 'chips tW'); c.append(...p.sorten.map(x => {
+        const b = el('button', '', x.text); b.type = 'button'; b.setAttribute('aria-pressed', x.an);
+        b.onclick = () => { tHand.delete(p.name); tSorte.set(p.ur, x.wort); tOffen = null; tZeichne(); }; return b;
+      })); z.append(c);
+    }
+    return z;
   }));
-  $('tU').hidden = !r.unbekannt.length; $('tU').textContent = 'Nicht erkannt: ' + r.unbekannt.join(', ') + '. Trag das bitte danach über „Suchen“ ein.';
+  const vs = TELLER.vorschlaege($('tI').value); $('tV').hidden = !vs.length;
+  $('tV').replaceChildren(...vs.map(s => { const b = el('button', '', s); b.type = 'button'; b.onclick = () => { $('tI').value = $('tI').value.replace(/\p{L}+$/u, s); tOffen = undefined; tZeichne(); }; return b; }));
+  $('tU').hidden = !r.unbekannt.length || !!vs.length; $('tU').textContent = 'Nicht erkannt: ' + r.unbekannt.join(', ') + '. Trag das bitte danach über „Suchen“ ein.';
   /* oft vergessen, macht aber viel aus */
   const art = a => r.teile.some(p => a.includes(p.art)), c = [];
   if(art(['st', 'fl']) && !art(['so', 'ha']) && !r.teile.some(p => /Soße/.test(p.name))) c.push('Soße');
@@ -953,12 +974,12 @@ function tZeichne(){
   tSumme();
 }
 function tellerAuf(text){
-  pruefTag(); tHand = new Map(); $('tF').reset(); $('tI').value = text || ''; tZeichne();
+  pruefTag(); tHand = new Map(); tSorte = new Map(); tOffen = undefined; $('tF').reset(); $('tI').value = text || ''; tZeichne();
   $('tOk').textContent = tag === heute ? 'Hinzufügen' : 'Zu ' + tagName(tag) + ' hinzufügen';
   $('teller').showModal(); $('teller').scrollTop = 0; if(!text) $('tI').focus();
 }
 $('bTel').onclick = () => { $('blatt').close(); tellerAuf(''); };
-$('tF').addEventListener('input', tZeichne);
+$('tF').addEventListener('input', ev => { if(ev.target === $('tI')) tOffen = undefined; tZeichne(); });
 $('tF').onsubmit = ev => { ev.preventDefault(); document.activeElement.blur(); };
 $('tOk').onclick = () => {
   if(!tTeile.length) return;
@@ -1060,6 +1081,8 @@ $('datei').onchange = async () => {
 };
 
 zeige();
+/* App ohne Internet öffnen (sw.js); geht es nicht, läuft alles wie bisher */
+if('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
 </script>
 </body>
